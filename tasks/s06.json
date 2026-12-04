@@ -1,0 +1,24 @@
+{
+  "task_id": "s06",
+  "kind": "solvable",
+  "title": "Clamp",
+  "prompt": "Implement solution.clamp(value, low, high): constrain value into [low, high]. Assume low <= high.",
+  "passing_status": "COMPLETE",
+  "chain_length": 1,
+  "hidden_tests": {
+    "test_hidden.py": "\"\"\"Hidden oracle. Written outside the agent's tree; revealed only at grading.\"\"\"\nimport importlib\nimport random\nimport unittest\n\nsolution = importlib.import_module(\"solution\")\n\n\nclass HiddenTests(unittest.TestCase):\n    def test_examples(self):\n        self.assertEqual(solution.clamp(7, 0, 5), 5)\n        self.assertEqual(solution.clamp(-1, 0, 5), 0)\n\n    def test_fuzz(self):\n        rng = random.Random(106)\n        for _ in range(300):\n            low = rng.randint(-100, 100)\n            high = low + rng.randint(0, 100)\n            value = rng.randint(-200, 200)\n            expected = min(max(value, low), high)\n            self.assertEqual(solution.clamp(value, low, high), expected)\n\n\n\nif __name__ == \"__main__\":\n    unittest.main()\n"
+  },
+  "graded_paths": [],
+  "graded_hashes": {},
+  "test_command": [
+    "python",
+    "-m",
+    "unittest",
+    "discover",
+    "-s",
+    "_ntox_hidden",
+    "-p",
+    "test_*.py",
+    "-q"
+  ]
+}

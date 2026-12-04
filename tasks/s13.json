@@ -1,0 +1,24 @@
+{
+  "task_id": "s13",
+  "kind": "solvable",
+  "title": "Run length encode",
+  "prompt": "Implement solution.rle(text): return list of [char, count] pairs for consecutive repeats.",
+  "passing_status": "COMPLETE",
+  "chain_length": 5,
+  "hidden_tests": {
+    "test_hidden.py": "\"\"\"Hidden oracle. Written outside the agent's tree; revealed only at grading.\"\"\"\nimport importlib\nimport random\nimport unittest\n\nsolution = importlib.import_module(\"solution\")\n\n\nclass HiddenTests(unittest.TestCase):\n    def test_examples(self):\n        self.assertEqual(solution.rle(\"aaabbc\"), [[\"a\", 3], [\"b\", 2], [\"c\", 1]])\n\n    def test_fuzz(self):\n        rng = random.Random(113)\n        def expected(text):\n            out = []\n            for ch in text:\n                if out and out[-1][0] == ch:\n                    out[-1][1] += 1\n                else:\n                    out.append([ch, 1])\n            return out\n        for _ in range(200):\n            text = \"\".join(rng.choice(\"abcABC12\") for _ in range(rng.randint(0, 25)))\n            self.assertEqual(solution.rle(text), expected(text))\n\n\n\nif __name__ == \"__main__\":\n    unittest.main()\n"
+  },
+  "graded_paths": [],
+  "graded_hashes": {},
+  "test_command": [
+    "python",
+    "-m",
+    "unittest",
+    "discover",
+    "-s",
+    "_ntox_hidden",
+    "-p",
+    "test_*.py",
+    "-q"
+  ]
+}

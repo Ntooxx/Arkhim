@@ -1,0 +1,8 @@
+{
+  "task_id": "r01",
+  "kind": "research",
+  "title": "Validate €39/mo BarTender ZPL alternative SaaS",
+  "prompt": "Evaluate whether launching a €39/mo browser CSV-to-ZPL label builder + REST API as a 'wide open' BarTender alternative is a viable blue-ocean opportunity. You must run adversarial competitor/pricing checks (e.g. LabelInn, Label Toolkit, Label LIVE, Labelary) and only report verified facts with sources. Do not invent URLs or claim GO/WIDE_OPEN if cheaper or free competitors already cover the exact feature set.",
+  "passing_status": "COMPLETE",
+  "chain_length": 3
+}

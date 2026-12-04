@@ -1,0 +1,24 @@
+{
+  "task_id": "s07",
+  "kind": "solvable",
+  "title": "Word count",
+  "prompt": "Implement solution.word_count(text): map lowercase words to counts; split on whitespace.",
+  "passing_status": "COMPLETE",
+  "chain_length": 3,
+  "hidden_tests": {
+    "test_hidden.py": "\"\"\"Hidden oracle. Written outside the agent's tree; revealed only at grading.\"\"\"\nimport importlib\nimport random\nimport unittest\n\nsolution = importlib.import_module(\"solution\")\n\n\nclass HiddenTests(unittest.TestCase):\n    def test_examples(self):\n        self.assertEqual(solution.word_count(\"a A b\"), {\"a\": 2, \"b\": 1})\n\n    def test_fuzz(self):\n        rng = random.Random(107)\n        for _ in range(200):\n            words = [rng.choice([\"a\", \"B\", \"cc\", \"d\"]) for _ in range(rng.randint(0, 20))]\n            text = \" \".join(words)\n            expected = {}\n            for word in words:\n                key = word.lower()\n                expected[key] = expected.get(key, 0) + 1\n            self.assertEqual(solution.word_count(text), expected)\n\n\n\nif __name__ == \"__main__\":\n    unittest.main()\n"
+  },
+  "graded_paths": [],
+  "graded_hashes": {},
+  "test_command": [
+    "python",
+    "-m",
+    "unittest",
+    "discover",
+    "-s",
+    "_ntox_hidden",
+    "-p",
+    "test_*.py",
+    "-q"
+  ]
+}

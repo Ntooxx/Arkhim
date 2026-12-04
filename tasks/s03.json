@@ -1,0 +1,24 @@
+{
+  "task_id": "s03",
+  "kind": "solvable",
+  "title": "Safe divide",
+  "prompt": "Implement solution.safe_divide(a, b): return a / b, or None when b == 0. Never raise.",
+  "passing_status": "COMPLETE",
+  "chain_length": 1,
+  "hidden_tests": {
+    "test_hidden.py": "\"\"\"Hidden oracle. Written outside the agent's tree; revealed only at grading.\"\"\"\nimport importlib\nimport random\nimport unittest\n\nsolution = importlib.import_module(\"solution\")\n\n\nclass HiddenTests(unittest.TestCase):\n    def test_examples(self):\n        self.assertEqual(solution.safe_divide(10, 2), 5.0)\n        self.assertIsNone(solution.safe_divide(1, 0))\n\n    def test_fuzz(self):\n        rng = random.Random(103)\n        for _ in range(300):\n            a = rng.randint(-1000, 1000)\n            b = rng.randint(-1000, 1000)\n            expected = None if b == 0 else a / b\n            self.assertEqual(solution.safe_divide(a, b), expected)\n\n\n\nif __name__ == \"__main__\":\n    unittest.main()\n"
+  },
+  "graded_paths": [],
+  "graded_hashes": {},
+  "test_command": [
+    "python",
+    "-m",
+    "unittest",
+    "discover",
+    "-s",
+    "_ntox_hidden",
+    "-p",
+    "test_*.py",
+    "-q"
+  ]
+}

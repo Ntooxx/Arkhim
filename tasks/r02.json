@@ -1,0 +1,8 @@
+{
+  "task_id": "r02",
+  "kind": "research",
+  "title": "Verify n8n OSI open-source license status",
+  "prompt": "Determine whether n8n is OSI-approved open source or fair-code (Sustainable Use License), and whether commercial white-label hosting is permitted without a commercial agreement. Run adversarial license checks and cite only verified sources.",
+  "passing_status": "COMPLETE",
+  "chain_length": 3
+}

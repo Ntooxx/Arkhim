@@ -1,0 +1,13 @@
+Arkhim
+Copyright 2026 The Arkhim Authors (https://arkhim.dev)
+
+This product includes software developed as part of the Arkhim project,
+licensed under the Apache License, Version 2.0.
+
+"Arkhim" and the Arkhim logo are trademarks of the Arkhim Authors.
+The Apache License does not grant permission to use them (see Section 6).
+
+The Arkhim core (this repository) is open source. Arkhim Enterprise
+(team dashboards, central receipt archive, CI policy enforcement, SSO and
+compliance reporting) is a separate commercial product and is not part of
+this repository.

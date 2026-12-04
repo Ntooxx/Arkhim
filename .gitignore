@@ -1,0 +1,19 @@
+# Secrets
+.env
+.env.*
+!.env.example
+
+# Python
+__pycache__/
+*.pyc
+*.egg-info/
+build/
+dist/
+.pytest_cache/
+.venv/
+
+# Local run artifacts (keep your own results out of git)
+*.db
+*.jsonl
+.tmp*/
+tasks/.hidden/

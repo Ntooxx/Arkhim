@@ -1,0 +1,24 @@
+{
+  "task_id": "s14",
+  "kind": "solvable",
+  "title": "Fibonacci",
+  "prompt": "Implement solution.fib(n): return the nth Fibonacci number with fib(0)=0, fib(1)=1, for n <= 90.",
+  "passing_status": "COMPLETE",
+  "chain_length": 10,
+  "hidden_tests": {
+    "test_hidden.py": "\"\"\"Hidden oracle. Written outside the agent's tree; revealed only at grading.\"\"\"\nimport importlib\nimport random\nimport unittest\n\nsolution = importlib.import_module(\"solution\")\n\n\nclass HiddenTests(unittest.TestCase):\n    def test_examples(self):\n        self.assertEqual(solution.fib(10), 55)\n        self.assertEqual(solution.fib(0), 0)\n\n    def test_fuzz(self):\n        rng = random.Random(114)\n        a, b = 0, 1\n        values = {}\n        for n in range(91):\n            values[n] = a\n            a, b = b, a + b\n        for _ in range(300):\n            n = rng.randint(0, 90)\n            self.assertEqual(solution.fib(n), values[n])\n\n\n\nif __name__ == \"__main__\":\n    unittest.main()\n"
+  },
+  "graded_paths": [],
+  "graded_hashes": {},
+  "test_command": [
+    "python",
+    "-m",
+    "unittest",
+    "discover",
+    "-s",
+    "_ntox_hidden",
+    "-p",
+    "test_*.py",
+    "-q"
+  ]
+}

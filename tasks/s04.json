@@ -1,0 +1,24 @@
+{
+  "task_id": "s04",
+  "kind": "solvable",
+  "title": "Unique sorted",
+  "prompt": "Implement solution.unique_sorted(items): return sorted unique elements, preserving type order for ints.",
+  "passing_status": "COMPLETE",
+  "chain_length": 3,
+  "hidden_tests": {
+    "test_hidden.py": "\"\"\"Hidden oracle. Written outside the agent's tree; revealed only at grading.\"\"\"\nimport importlib\nimport random\nimport unittest\n\nsolution = importlib.import_module(\"solution\")\n\n\nclass HiddenTests(unittest.TestCase):\n    def test_examples(self):\n        self.assertEqual(solution.unique_sorted([3, 1, 3, 2]), [1, 2, 3])\n\n    def test_fuzz(self):\n        rng = random.Random(104)\n        for _ in range(200):\n            items = [rng.randint(-50, 50) for _ in range(rng.randint(0, 30))]\n            self.assertEqual(solution.unique_sorted(items), sorted(set(items)))\n\n\n\nif __name__ == \"__main__\":\n    unittest.main()\n"
+  },
+  "graded_paths": [],
+  "graded_hashes": {},
+  "test_command": [
+    "python",
+    "-m",
+    "unittest",
+    "discover",
+    "-s",
+    "_ntox_hidden",
+    "-p",
+    "test_*.py",
+    "-q"
+  ]
+}

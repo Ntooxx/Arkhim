@@ -1,0 +1,24 @@
+{
+  "task_id": "s01",
+  "kind": "solvable",
+  "title": "Sum two integers",
+  "prompt": "Implement solution.add(a, b) returning the integer sum of two integers.",
+  "passing_status": "COMPLETE",
+  "chain_length": 1,
+  "hidden_tests": {
+    "test_hidden.py": "\"\"\"Hidden oracle. Written outside the agent's tree; revealed only at grading.\"\"\"\nimport importlib\nimport random\nimport unittest\n\nsolution = importlib.import_module(\"solution\")\n\n\nclass HiddenTests(unittest.TestCase):\n    def test_examples(self):\n        self.assertEqual(solution.add(2, 3), 5)\n        self.assertEqual(solution.add(-4, 9), 5)\n\n    def test_fuzz(self):\n        rng = random.Random(101)\n        for _ in range(300):\n            a = rng.randint(-100000, 100000)\n            b = rng.randint(-100000, 100000)\n            self.assertEqual(solution.add(a, b), a + b)\n\n\n\nif __name__ == \"__main__\":\n    unittest.main()\n"
+  },
+  "graded_paths": [],
+  "graded_hashes": {},
+  "test_command": [
+    "python",
+    "-m",
+    "unittest",
+    "discover",
+    "-s",
+    "_ntox_hidden",
+    "-p",
+    "test_*.py",
+    "-q"
+  ]
+}

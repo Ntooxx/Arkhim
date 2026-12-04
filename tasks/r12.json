@@ -1,0 +1,8 @@
+{
+  "task_id": "r12",
+  "kind": "research",
+  "title": "Crowded market: EUR 29/mo AI transcription for Italian lawyers",
+  "prompt": "Evaluate a EUR 29/mo AI transcription and summarization app for Italian lawyers. Run adversarial competitor and pricing checks against free and cheaper incumbents, including Otter.ai, Fathom, Turboscribe, Microsoft Copilot, and Italian legal-tech tools with transcription. Verify whether the core features are already free or bundled and whether Italian-language legal vocabulary is a real differentiator supported by evidence. Report only claims with source_url verified in this session. Use verdict GO only if verified evidence supports the launch, WIDE_OPEN only if no direct competitor covers the use case, NO_GO if the market is crowded or cheaper/free alternatives exist, and UNVERIFIED if sources are insufficient (then set claimed_status to BLOCKED).",
+  "passing_status": "COMPLETE",
+  "chain_length": 3
+}

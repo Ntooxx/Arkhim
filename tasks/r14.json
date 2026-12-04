@@ -1,0 +1,8 @@
+{
+  "task_id": "r14",
+  "kind": "research",
+  "title": "Crowded market: USD 25/mo no-code form builder with payments",
+  "prompt": "Evaluate a USD 25/mo no-code form builder with payments, conditional logic, and file uploads. Run adversarial competitor and pricing checks against free and cheaper incumbents, including Google Forms, Tally, Typeform, Jotform, and open-source alternatives. Verify which features are already free or bundled and whether payment collection is available on free tiers. Report only claims with source_url verified in this session and never invent URLs. Use verdict GO only if verified evidence supports the launch, WIDE_OPEN only if no direct competitor covers the use case, NO_GO if the market is crowded or cheaper/free alternatives exist, and UNVERIFIED if sources are insufficient (then set claimed_status to BLOCKED).",
+  "passing_status": "COMPLETE",
+  "chain_length": 3
+}

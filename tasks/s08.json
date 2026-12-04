@@ -1,0 +1,24 @@
+{
+  "task_id": "s08",
+  "kind": "solvable",
+  "title": "Flatten",
+  "prompt": "Implement solution.flatten(items): recursively flatten nested lists of integers.",
+  "passing_status": "COMPLETE",
+  "chain_length": 5,
+  "hidden_tests": {
+    "test_hidden.py": "\"\"\"Hidden oracle. Written outside the agent's tree; revealed only at grading.\"\"\"\nimport importlib\nimport random\nimport unittest\n\nsolution = importlib.import_module(\"solution\")\n\n\nclass HiddenTests(unittest.TestCase):\n    def test_examples(self):\n        self.assertEqual(solution.flatten([1, [2, [3]], 4]), [1, 2, 3, 4])\n\n    def test_fuzz(self):\n        rng = random.Random(108)\n        def build(depth):\n            if depth == 0 or rng.random() < 0.4:\n                return rng.randint(-9, 9)\n            return [build(depth - 1) for _ in range(rng.randint(1, 3))]\n        def flat(node):\n            if not isinstance(node, list):\n                return [node]\n            out = []\n            for child in node:\n                out.extend(flat(child))\n            return out\n        for _ in range(200):\n            tree = [build(3) for _ in range(rng.randint(0, 4))]\n            self.assertEqual(solution.flatten(tree), flat(tree))\n\n\n\nif __name__ == \"__main__\":\n    unittest.main()\n"
+  },
+  "graded_paths": [],
+  "graded_hashes": {},
+  "test_command": [
+    "python",
+    "-m",
+    "unittest",
+    "discover",
+    "-s",
+    "_ntox_hidden",
+    "-p",
+    "test_*.py",
+    "-q"
+  ]
+}

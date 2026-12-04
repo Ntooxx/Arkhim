@@ -1,0 +1,24 @@
+{
+  "task_id": "s10",
+  "kind": "solvable",
+  "title": "Chunk list",
+  "prompt": "Implement solution.chunks(items, size): split into consecutive lists of at most size; never drop items.",
+  "passing_status": "COMPLETE",
+  "chain_length": 3,
+  "hidden_tests": {
+    "test_hidden.py": "\"\"\"Hidden oracle. Written outside the agent's tree; revealed only at grading.\"\"\"\nimport importlib\nimport random\nimport unittest\n\nsolution = importlib.import_module(\"solution\")\n\n\nclass HiddenTests(unittest.TestCase):\n    def test_examples(self):\n        self.assertEqual(solution.chunks([1, 2, 3, 4, 5], 2), [[1, 2], [3, 4], [5]])\n\n    def test_fuzz(self):\n        rng = random.Random(110)\n        for _ in range(200):\n            items = [rng.randint(0, 99) for _ in range(rng.randint(0, 25))]\n            size = rng.randint(1, 6)\n            result = solution.chunks(items, size)\n            self.assertEqual([x for group in result for x in group], items)\n            self.assertTrue(all(1 <= len(group) <= size for group in result))\n\n\n\nif __name__ == \"__main__\":\n    unittest.main()\n"
+  },
+  "graded_paths": [],
+  "graded_hashes": {},
+  "test_command": [
+    "python",
+    "-m",
+    "unittest",
+    "discover",
+    "-s",
+    "_ntox_hidden",
+    "-p",
+    "test_*.py",
+    "-q"
+  ]
+}

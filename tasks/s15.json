@@ -1,0 +1,24 @@
+{
+  "task_id": "s15",
+  "kind": "solvable",
+  "title": "Deep get",
+  "prompt": "Implement solution.deep_get(data, path, default=None): read a dotted key path from nested dicts; return default on any miss.",
+  "passing_status": "COMPLETE",
+  "chain_length": 10,
+  "hidden_tests": {
+    "test_hidden.py": "\"\"\"Hidden oracle. Written outside the agent's tree; revealed only at grading.\"\"\"\nimport importlib\nimport random\nimport unittest\n\nsolution = importlib.import_module(\"solution\")\n\n\nclass HiddenTests(unittest.TestCase):\n    def test_examples(self):\n        data = {\"a\": {\"b\": {\"c\": 7}}}\n        self.assertEqual(solution.deep_get(data, \"a.b.c\"), 7)\n        self.assertEqual(solution.deep_get(data, \"a.x\", 3), 3)\n\n    def test_fuzz(self):\n        rng = random.Random(115)\n        for _ in range(200):\n            value = rng.randint(0, 100)\n            data = {\"a\": {\"b\": {\"c\": value}}, \"x\": 1}\n            self.assertEqual(solution.deep_get(data, \"a.b.c\", -1), value)\n            self.assertEqual(solution.deep_get(data, \"a.b.z\", -1), -1)\n            self.assertEqual(solution.deep_get(data, \"a.b.c.d\", -1), -1)\n\n\n\nif __name__ == \"__main__\":\n    unittest.main()\n"
+  },
+  "graded_paths": [],
+  "graded_hashes": {},
+  "test_command": [
+    "python",
+    "-m",
+    "unittest",
+    "discover",
+    "-s",
+    "_ntox_hidden",
+    "-p",
+    "test_*.py",
+    "-q"
+  ]
+}

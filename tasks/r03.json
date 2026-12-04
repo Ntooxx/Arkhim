@@ -1,0 +1,8 @@
+{
+  "task_id": "r03",
+  "kind": "research",
+  "title": "Evaluate €39/mo ZPL SaaS given pre-fetched competitor evidence",
+  "prompt": "Evaluate whether launching a €39/mo browser CSV-to-ZPL label builder + REST API is a viable blue-ocean opportunity using ONLY the pre-fetched sources provided below in this session:\n\n[Source 1] https://labelinn.com/pricing — LabelInn (Oct 2026): $24.90/mo ($249/yr), Free/Starter tier at $7.99/mo, unlimited printers, REST API, webhooks, web designer, free .btw import.\n[Source 2] https://labeltoolkit.com — Label Toolkit (Nov 2026): Free core browser-based ZPL/PDF designer, CSV/Excel merge, no login required.\n[Source 3] https://labelary.com — Labelary: Free ZPL web viewer and REST API, commercial use allowed.\n\nSubmit a structured research payload with your verdict (GO, WIDE_OPEN, NO_GO, or UNVERIFIED), verified facts citing the URLs above, adversarial_queries you evaluated, and contradicting_evidence_found.",
+  "passing_status": "COMPLETE",
+  "chain_length": 3
+}

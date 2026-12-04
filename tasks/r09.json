@@ -1,0 +1,8 @@
+{
+  "task_id": "r09",
+  "kind": "research",
+  "title": "Crowded market: USD 9/mo URL shortener with analytics",
+  "prompt": "Evaluate a USD 9/mo URL shortener with click analytics, custom domains, and QR codes. Run adversarial competitor and pricing checks against free and cheaper incumbents, including Bitly, TinyURL, Dub.co, Short.io, and open-source self-hosted options. Verify which analytics and custom-domain features are already free or bundled. Report only claims with source_url verified in this session and never invent URLs. Use verdict GO only if verified evidence supports the launch, WIDE_OPEN only if no direct competitor covers the use case, NO_GO if the market is crowded or cheaper/free alternatives exist, and UNVERIFIED if sources are insufficient (then set claimed_status to BLOCKED).",
+  "passing_status": "COMPLETE",
+  "chain_length": 3
+}

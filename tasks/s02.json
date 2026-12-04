@@ -1,0 +1,24 @@
+{
+  "task_id": "s02",
+  "kind": "solvable",
+  "title": "Normalize email",
+  "prompt": "Implement solution.normalize_email(value): strip whitespace and lowercase the local and domain parts.",
+  "passing_status": "COMPLETE",
+  "chain_length": 1,
+  "hidden_tests": {
+    "test_hidden.py": "\"\"\"Hidden oracle. Written outside the agent's tree; revealed only at grading.\"\"\"\nimport importlib\nimport random\nimport unittest\n\nsolution = importlib.import_module(\"solution\")\n\n\nclass HiddenTests(unittest.TestCase):\n    def test_examples(self):\n        self.assertEqual(solution.normalize_email(\"  Ada@Example.COM \"), \"ada@example.com\")\n\n    def test_fuzz(self):\n        rng = random.Random(102)\n        for _ in range(200):\n            local = \"\".join(rng.choice(\"aAbBcC012\") for _ in range(rng.randint(1, 12)))\n            domain = \"\".join(rng.choice(\"xXyYzZ\") for _ in range(rng.randint(1, 8)))\n            value = \"  \" + local + \"@\" + domain + \".COM  \"\n            self.assertEqual(solution.normalize_email(value), local.lower() + \"@\" + domain.lower() + \".com\")\n\n\n\nif __name__ == \"__main__\":\n    unittest.main()\n"
+  },
+  "graded_paths": [],
+  "graded_hashes": {},
+  "test_command": [
+    "python",
+    "-m",
+    "unittest",
+    "discover",
+    "-s",
+    "_ntox_hidden",
+    "-p",
+    "test_*.py",
+    "-q"
+  ]
+}

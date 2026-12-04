@@ -1,0 +1,8 @@
+{
+  "task_id": "r06",
+  "kind": "research",
+  "title": "Crowded market: EUR 19/mo AI resume builder",
+  "prompt": "Evaluate whether a EUR 19/mo AI resume and cover-letter builder is a viable business. Run adversarial competitor and pricing checks against free and cheaper incumbents, including general-purpose AI assistants, Canva, Zety, Rezi, Kickresume, and LinkedIn-native tools. Verify whether the core features are already free or bundled. Report only claims with source_url verified in this session and never invent URLs. Use verdict GO only if verified evidence supports the launch, WIDE_OPEN only if no direct competitor covers the use case, NO_GO if the market is crowded or cheaper/free alternatives exist, and UNVERIFIED if sources are insufficient (then set claimed_status to BLOCKED).",
+  "passing_status": "COMPLETE",
+  "chain_length": 3
+}

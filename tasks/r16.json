@@ -1,0 +1,8 @@
+{
+  "task_id": "r16",
+  "kind": "research",
+  "title": "Find uncrowded open-source Rust+MCP rewrite target like Forma",
+  "prompt": "Find an open-source project (not limited to AI) used by thousands/millions of people that is genuinely uncrowded for a Forma-style pure-Rust headless rewrite + pipe DSL + 4-tool MCP + deterministic verification oracle. You MUST run adversarial searches for existing Rust rewrites and MCP servers (e.g. for ImageMagick, Pandoc, FFmpeg, Inkscape, Audacity, LibreOffice/PPTX) BEFORE claiming any gap exists. Only report verified facts with live URLs; if no clear uncrowded target survives falsification, return NO_GO or UNVERIFIED.",
+  "passing_status": "COMPLETE",
+  "chain_length": 3
+}
