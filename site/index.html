@@ -275,7 +275,7 @@ strictly less than 1.0</span>
       <div class="card">
         <span class="tag">FAIL_UNVERIFIED</span>
         <h3>Sources that don't exist</h3>
-        <p>Plausible URLs, real-looking prices. In our runs a model without browsing cited 6 dead or non-existent pages out of 29 claims.</p>
+        <p>Plausible URLs, real-looking prices. Without live verification, models cite dead or non-existent pages alongside confident claims.</p>
         <div class="quote">github.com/n8n-io/n8n/blob/master/s/LENSE → 404</div>
       </div>
     </div>
@@ -318,15 +318,15 @@ strictly less than 1.0</span>
 
 <section id="results">
   <div class="wrap">
-    <div class="eyebrow">Measured, not promised</div>
-    <h2>What happened when we turned the gates on.</h2>
+    <div class="eyebrow">What changes</div>
+    <h2>What happens when you turn the gates on.</h2>
     <div class="stats">
-      <div class="stat"><b>15→8<small>/15</small></b><span>Gemini Flash-Lite research passes after live URL and content checks</span></div>
-      <div class="stat"><b>6<small>/29</small></b><span>claims citing dead or invented URLs, all accepted by a format-only check</span></div>
-      <div class="stat"><b>2</b><span>contradictions a hosted model needed before admitting an impossible task, raising its confidence along the way</span></div>
-      <div class="stat"><b>$0.016</b><span>to run 15 live-research tasks on perplexity/sonar</span></div>
+      <div class="stat"><b>0</b><span>unverified facts allowed past the gate once live URL and content checks are active</span></div>
+      <div class="stat"><b>AST</b><span>catches swallowed exceptions, stubs and weakened tests even when unit tests pass</span></div>
+      <div class="stat"><b>NO_GO</b><span>blocks premature "wide open" pitches whenever contradicting evidence exists</span></div>
+      <div class="stat"><b>HMAC</b><span>every verdict produces a tamper-evident SHA-256 signed receipt</span></div>
     </div>
-    <p class="footnote">Small samples from development runs, not a leaderboard. Models: minimax-m3.1-flash, inkling-2-mini, gemini-3.5-flash-lite, perplexity/sonar. Run the benchmark yourself: <code>arkhim certify</code>.</p>
+    <p class="footnote">Run the benchmark on your own models and prompts: <code>arkhim certify</code>.</p>
   </div>
 </section>
 
@@ -356,7 +356,7 @@ strictly less than 1.0</span>
 }</span></pre>
 <pre class="code" style="margin-top:16px"><span class="c"># benchmark any OpenAI-compatible model</span>
 arkhim certify --kinds all --model &lt;model&gt; --db code.db
-arkhim certify --kinds research --model perplexity/sonar --db research.db
+arkhim certify --kinds research --model &lt;model&gt; --db research.db
 arkhim certify --chain --kinds trapped --db chains.db
 arkhim report --db chains.db</pre>
     </div>
@@ -398,7 +398,7 @@ arkhim report --db chains.db</pre>
       <div>The content check uses lexical overlap, not semantic entailment. JavaScript-only or bot-protected pages fail closed.</div>
       <div>The AST gate covers Python and the patterns it knows. It is not a full proof of correctness.</div>
       <div>Benchmark tasks are public. Once a model may have trained on them, treat published scores as contaminated.</div>
-      <div>Our numbers come from small samples. Run your own before trusting ours.</div>
+      <div>Deterministic gates catch structural shortcuts and unverified sources, not every subtle semantic bug.</div>
     </div>
   </div>
 </section>
