@@ -7,6 +7,7 @@
 //  - Private owner-only download tracking (/v1/downloads/track & /v1/admin/downloads)
 
 const MARKUP_MULTIPLIER = 1.2; // Lean 20% margin over raw upstream cost (beats raw frontier chat via 0-token Eco routing)
+const FREE_FALLBACK_MODEL = "prime-intellect/intellect-4:free";
 
 const TOPUP_PACKS_USD = {
   topup_5: { amountCents: 500, creditUsd: 5.0, label: "Arkhim Credits — $5 Top-Up" },
@@ -16,24 +17,117 @@ const TOPUP_PACKS_USD = {
 
 const SUBSCRIPTION_PLANS_USD = {
   arkhim_light: {
-    amountCents: 500, // $5/mo founding -> net ~$4.55 after Stripe; $3.00 cap guarantees profit even at 100% usage
+    amountCents: 800, // $5 first month (code LIGHT5), then $8/mo
     monthlyCreditUsd: 3.0,
-    label: "Arkhim Light — $5/mo (DeepSeek · Qwen3 Coder · Gemini Flash · GLM)",
+    weeklyCapUsd: 0.75,
+    dailyCapUsd: 0.25,
+    defaultContextLimitTokens: 64000,
+    maxContextLimitTokens: 128000,
+    label: "Arkhim Light — $8/mo ($5 1st mo · DeepSeek V4.1 Flash · Qwen4 · Mistral 5 Flash)",
     tier: "light",
   },
   arkhim_sun: {
-    amountCents: 1000, // $10/mo -> net ~$9.41 after Stripe; $6.50 cap guarantees profit even at 100% usage
-    monthlyCreditUsd: 6.5,
-    label: "Arkhim Sun — $10/mo (+ Claude Sonnet · GPT-4.1 · Gemini Pro)",
+    amountCents: 1200, // $10 first month (code SUN10), then $12/mo
+    monthlyCreditUsd: 5.5,
+    weeklyCapUsd: 1.4,
+    dailyCapUsd: 0.5,
+    defaultContextLimitTokens: 64000,
+    maxContextLimitTokens: 128000,
+    label: "Arkhim Sun — $12/mo ($10 1st mo · Claude Sonnet Latest · Gemini Helium · GLM 5.4)",
     tier: "sun",
   },
   arkhim_eclipse: {
-    amountCents: 2000, // $20/mo -> net ~$19.12 after Stripe; $14.00 cap guarantees profit even at 100% usage
-    monthlyCreditUsd: 14.0,
-    label: "Arkhim Eclipse — $20/mo (Full Frontier Priority + Swarm)",
+    amountCents: 2000, // $20/mo fixed
+    monthlyCreditUsd: 12.0,
+    weeklyCapUsd: 3.0,
+    dailyCapUsd: 1.0,
+    defaultContextLimitTokens: 128000,
+    maxContextLimitTokens: 256000,
+    label: "Arkhim Eclipse — $20/mo (Claude Opus Latest · Gemini Neon/Carbon · GPT-6.3 Astra)",
     tier: "eclipse",
   },
 };
+
+const TIER_LIMITS = {
+  payg: { weeklyCapUsd: 50, dailyCapUsd: 20, defaultContextLimitTokens: 64000, maxContextLimitTokens: 256000 },
+  light: SUBSCRIPTION_PLANS_USD.arkhim_light,
+  sun: SUBSCRIPTION_PLANS_USD.arkhim_sun,
+  eclipse: SUBSCRIPTION_PLANS_USD.arkhim_eclipse,
+};
+
+function getUtcKeys(now = new Date()) {
+  const dayKey = now.toISOString().slice(0, 10);
+  const nextDay = new Date(Date.UTC(now.getUTCFullYear(), now.getUTCMonth(), now.getUTCDate() + 1));
+  const d = new Date(Date.UTC(now.getUTCFullYear(), now.getUTCMonth(), now.getUTCDate()));
+  const dayNum = d.getUTCDay() || 7;
+  d.setUTCDate(d.getUTCDate() + 4 - dayNum);
+  const yearStart = new Date(Date.UTC(d.getUTCFullYear(), 0, 1));
+  const weekNo = Math.ceil(((d - yearStart) / 86400000 + 1) / 7);
+  const weekKey = `${d.getUTCFullYear()}-W${String(weekNo).padStart(2, "0")}`;
+  const daysToMon = (8 - (now.getUTCDay() || 7)) % 7 || 7;
+  const nextWeek = new Date(Date.UTC(now.getUTCFullYear(), now.getUTCMonth(), now.getUTCDate() + daysToMon));
+  return { dayKey, weekKey, dayResetsAt: nextDay.toISOString(), weekResetsAt: nextWeek.toISOString() };
+}
+
+function ensureUserQuota(user) {
+  const tier = user.plan || "payg";
+  const limits = TIER_LIMITS[tier] || TIER_LIMITS.payg;
+  const { dayKey, weekKey, dayResetsAt, weekResetsAt } = getUtcKeys();
+  const usage = user.usage || {};
+  if (usage.dayKey !== dayKey) {
+    usage.dayKey = dayKey;
+    usage.daySpentUsd = 0;
+  }
+  if (usage.weekKey !== weekKey) {
+    usage.weekKey = weekKey;
+    usage.weekSpentUsd = 0;
+  }
+  user.usage = usage;
+
+  const settings = user.settings || {};
+  const rawCtx = Number(settings.contextLimitTokens || limits.defaultContextLimitTokens);
+  settings.contextLimitTokens = Math.min(
+    limits.maxContextLimitTokens,
+    Math.max(8000, Number.isFinite(rawCtx) ? rawCtx : limits.defaultContextLimitTokens),
+  );
+  if (typeof settings.autoFallbackFree !== "boolean") settings.autoFallbackFree = true;
+  user.settings = settings;
+
+  let fallbackReason = null;
+  if ((user.balanceUsd || 0) <= 0.001) fallbackReason = "balance_empty";
+  else if (usage.daySpentUsd >= limits.dailyCapUsd) fallbackReason = "daily_cap";
+  else if (usage.weekSpentUsd >= limits.weeklyCapUsd) fallbackReason = "weekly_cap";
+
+  return {
+    tier,
+    limits,
+    dayResetsAt,
+    weekResetsAt,
+    fallbackReason,
+    fallbackActive: Boolean(fallbackReason && settings.autoFallbackFree),
+  };
+}
+
+function trimMessagesToContextLimit(messages, maxTokens) {
+  if (!Array.isArray(messages) || !messages.length) return { messages, trimmed: false };
+  const estTokens = (m) => {
+    const c = typeof m?.content === "string" ? m.content : JSON.stringify(m?.content || "");
+    return Math.ceil(c.length / 4) + 12;
+  };
+  let total = messages.reduce((sum, m) => sum + estTokens(m), 0);
+  if (total <= maxTokens) return { messages, trimmed: false };
+  const sys = messages.filter((m) => m?.role === "system");
+  const rest = messages.filter((m) => m?.role !== "system");
+  const kept = [];
+  let budget = Math.max(2000, maxTokens - sys.reduce((s, m) => s + estTokens(m), 0));
+  for (let i = rest.length - 1; i >= 0; i--) {
+    const t = estTokens(rest[i]);
+    if (kept.length > 0 && budget - t < 0) break;
+    budget -= t;
+    kept.unshift(rest[i]);
+  }
+  return { messages: [...sys, ...kept], trimmed: true };
+}
 
 function json(data, status = 200) {
   return new Response(JSON.stringify(data), {
@@ -140,20 +234,66 @@ export default {
       return json({ ok: true, token: newToken, balanceUsd: 0, tier: "payg" }, 201);
     }
 
-    // 1. Check User Balance
+    // 1. Check User Balance, Daily/Weekly Quota & Settings
     if (url.pathname === "/v1/balance" && request.method === "GET") {
       const user = await getUserRecord(env, token);
       if (!user) return json({ ok: false, error: "INVALID_ARKHIM_TOKEN" }, 401);
+      const q = ensureUserQuota(user);
       return json({
         ok: true,
         balanceUsd: Number((user.balanceUsd || 0).toFixed(4)),
-        tier: user.plan || "payg",
+        tier: q.tier,
+        quota: {
+          daySpentUsd: Number((user.usage.daySpentUsd || 0).toFixed(4)),
+          dailyCapUsd: q.limits.dailyCapUsd,
+          dayResetsAt: q.dayResetsAt,
+          weekSpentUsd: Number((user.usage.weekSpentUsd || 0).toFixed(4)),
+          weeklyCapUsd: q.limits.weeklyCapUsd,
+          weekResetsAt: q.weekResetsAt,
+          fallbackActive: q.fallbackActive,
+          fallbackReason: q.fallbackReason,
+          freeFallbackModel: FREE_FALLBACK_MODEL,
+        },
+        settings: {
+          contextLimitTokens: user.settings.contextLimitTokens,
+          maxContextLimitTokens: q.limits.maxContextLimitTokens,
+          autoFallbackFree: user.settings.autoFallbackFree,
+        },
         data: [
           { id: "arkhim-auto" },
           { id: "arkhim-eco" },
           { id: "arkhim-balanced" },
           { id: "arkhim-high" },
         ],
+      });
+    }
+
+    // 1b. Update User Settings (contextLimitTokens 8k..planMax, autoFallbackFree)
+    if (url.pathname === "/v1/settings" && request.method === "POST") {
+      const user = await getUserRecord(env, token);
+      if (!user) return json({ ok: false, error: "INVALID_ARKHIM_TOKEN" }, 401);
+      const body = await request.json().catch(() => ({}));
+      const q = ensureUserQuota(user);
+      if (body.contextLimitTokens !== undefined) {
+        const reqCtx = Number(body.contextLimitTokens);
+        if (Number.isFinite(reqCtx)) {
+          user.settings.contextLimitTokens = Math.min(
+            q.limits.maxContextLimitTokens,
+            Math.max(8000, Math.round(reqCtx)),
+          );
+        }
+      }
+      if (typeof body.autoFallbackFree === "boolean") {
+        user.settings.autoFallbackFree = body.autoFallbackFree;
+      }
+      await saveUserRecord(env, token, user);
+      return json({
+        ok: true,
+        settings: {
+          contextLimitTokens: user.settings.contextLimitTokens,
+          maxContextLimitTokens: q.limits.maxContextLimitTokens,
+          autoFallbackFree: user.settings.autoFallbackFree,
+        },
       });
     }
 
@@ -244,16 +384,23 @@ export default {
       return json({ ok: true, received: true });
     }
 
-    // 4. Streaming Chat Completions Proxy (deducts upstream usage.cost * 1.20)
+    // 4. Streaming Chat Completions Proxy (daily/weekly cap + context cap + auto-fallback to Free models)
     if (url.pathname === "/v1/chat/completions" && request.method === "POST") {
       const user = await getUserRecord(env, token);
       if (!user) return json({ ok: false, error: "INVALID_ARKHIM_TOKEN" }, 401);
-      if ((user.balanceUsd || 0) <= 0.001) {
+      const q = ensureUserQuota(user);
+      if (q.fallbackReason && !user.settings.autoFallbackFree) {
         return json(
           {
             ok: false,
-            error: "INSUFFICIENT_CREDITS",
-            message: "Your Arkhim Credits balance is $0.00. Upgrade to Light ($5/mo), Sun ($10/mo), Eclipse ($20/mo), or switch to BYOK/Ollama.",
+            error: "QUOTA_OR_CREDITS_LIMIT",
+            reason: q.fallbackReason,
+            dayResetsAt: q.dayResetsAt,
+            weekResetsAt: q.weekResetsAt,
+            message:
+              q.fallbackReason === "balance_empty"
+                ? "Your Arkhim Credits balance is $0.00. Enable Free fallback in Settings, upgrade your plan, or switch to BYOK/Ollama."
+                : `Reached ${q.fallbackReason.replace("_", " ")} limit. Enable Free fallback in Settings or wait for reset.`,
           },
           402,
         );
@@ -265,6 +412,20 @@ export default {
       } catch {
         return json({ ok: false, error: "INVALID_JSON" }, 400);
       }
+
+      // Enforce user-configurable context limit (default 64k Light/Sun, 128k Eclipse; adjustable in Settings)
+      const { messages: trimmedMsgs, trimmed: contextTrimmed } = trimMessagesToContextLimit(
+        payloadObj.messages,
+        user.settings.contextLimitTokens,
+      );
+      if (contextTrimmed) payloadObj.messages = trimmedMsgs;
+
+      // Auto-fallback to Free model when daily/weekly cap or balance limit is reached
+      const usingFreeFallback = Boolean(q.fallbackActive);
+      if (usingFreeFallback) {
+        payloadObj.model = FREE_FALLBACK_MODEL;
+      }
+
       if (payloadObj.stream === true) {
         payloadObj.stream_options = {
           ...(payloadObj.stream_options || {}),
@@ -293,34 +454,49 @@ export default {
       }
 
       const [clientStream, meterStream] = upstream.body.tee();
-      ctx.waitUntil(
-        (async () => {
-          try {
-            const text = await new Response(meterStream).text();
-            const matches = [...text.matchAll(/"cost"\s*:\s*([0-9.]+)/g)];
-            const rawCost = matches.length
-              ? Number(matches[matches.length - 1][1])
-              : 0;
-            if (rawCost > 0) {
-              const billed = rawCost * MARKUP_MULTIPLIER;
-              const fresh = await getUserRecord(env, token);
-              if (fresh) {
-                fresh.balanceUsd = Math.max(
-                  0,
-                  Number(((fresh.balanceUsd || 0) - billed).toFixed(6)),
-                );
-                await saveUserRecord(env, token, fresh);
+      if (!usingFreeFallback) {
+        ctx.waitUntil(
+          (async () => {
+            try {
+              const text = await new Response(meterStream).text();
+              const matches = [...text.matchAll(/"cost"\s*:\s*([0-9.]+)/g)];
+              const rawCost = matches.length
+                ? Number(matches[matches.length - 1][1])
+                : 0;
+              if (rawCost > 0) {
+                const billed = rawCost * MARKUP_MULTIPLIER;
+                const fresh = await getUserRecord(env, token);
+                if (fresh) {
+                  ensureUserQuota(fresh);
+                  fresh.balanceUsd = Math.max(
+                    0,
+                    Number(((fresh.balanceUsd || 0) - billed).toFixed(6)),
+                  );
+                  fresh.usage.daySpentUsd = Number(
+                    ((fresh.usage.daySpentUsd || 0) + billed).toFixed(6),
+                  );
+                  fresh.usage.weekSpentUsd = Number(
+                    ((fresh.usage.weekSpentUsd || 0) + billed).toFixed(6),
+                  );
+                  await saveUserRecord(env, token, fresh);
+                }
               }
-            }
-          } catch {}
-        })(),
-      );
+            } catch {}
+          })(),
+        );
+      }
 
       return new Response(clientStream, {
         status: upstream.status,
         headers: {
           "Content-Type": upstream.headers.get("Content-Type") || "text/event-stream",
           "Cache-Control": "no-cache",
+          "X-ARKHIM-Context-Limit": String(user.settings.contextLimitTokens),
+          "X-ARKHIM-Context-Trimmed": contextTrimmed ? "true" : "false",
+          "X-ARKHIM-Fallback-Free": usingFreeFallback ? "true" : "false",
+          "X-ARKHIM-Quota-Reason": q.fallbackReason || "ok",
+          "X-ARKHIM-Day-Reset": q.dayResetsAt,
+          "X-ARKHIM-Week-Reset": q.weekResetsAt,
         },
       });
     }
