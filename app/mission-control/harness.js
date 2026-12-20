@@ -573,6 +573,16 @@ class AgentHarness extends EventEmitter {
     this.checkpoints = [];
     this.currentCheckpoint = null;
     this.serverLogs = [];
+    this.usage = {
+      requests: 0,
+      promptTokens: 0,
+      completionTokens: 0,
+      totalTokens: 0,
+      cachedTokens: 0,
+      costUsd: 0,
+      lastLatencyMs: 0,
+      byModel: {},
+    };
     const isOwnHarness = fs.existsSync(
       path.join(this.workspaceRoot, "app", "mission-control", "index.html"),
     );
