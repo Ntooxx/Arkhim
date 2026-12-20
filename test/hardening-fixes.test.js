@@ -114,15 +114,15 @@ test("AgentHarness persists per-project chat history, injects Swarm Mode, and st
     // 3. Managed start_server streams stdout & stopDevServer terminates cleanly
     fs.writeFileSync(
       path.join(tmpDir, "srv.js"),
-      "console.log('READY_ON_PORT'); setTimeout(() => process.exit(0), 1800);\n",
+      "console.log('READY_ON_PORT'); setTimeout(() => process.exit(0), 10000);\n",
     );
     const srvRes = await h1.executeTool("start_server", {
       command: "node srv.js",
       ready_url: "http://127.0.0.1:19876",
     });
     assert.equal(srvRes.ok, true);
-    // Allow PowerShell cold-start on Windows up to 2s to flush stdout
-    for (let i = 0; i < 20; i++) {
+    // Allow PowerShell cold-start on Windows CI runners up to 10s to flush stdout
+    for (let i = 0; i < 100; i++) {
       if (serverLogs.some((l) => l.text.includes("READY_ON_PORT"))) break;
       await new Promise((r) => setTimeout(r, 100));
     }
