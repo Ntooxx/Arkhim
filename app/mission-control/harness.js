@@ -2232,7 +2232,11 @@ class AgentHarness extends EventEmitter {
     try {
       for (let i = 0; i < 6; i++) {
         if (!this.running) break;
-        const msg = await this.callOpenRouterTurn(subMessages, subTools, false);
+        const msg = await this.callOpenRouterTurn(
+          compactMessagesForTurn(subMessages, { keepRecent: 2 }),
+          subTools,
+          false,
+        );
         subMessages.push(msg);
         if (msg.content) summary = String(msg.content).trim();
         const calls = Array.isArray(msg.tool_calls) ? msg.tool_calls : [];
