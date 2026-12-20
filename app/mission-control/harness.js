@@ -2034,8 +2034,11 @@ class AgentHarness extends EventEmitter {
           text: `STEP ${turn + 1}/${maxTurns} · ${activeRoute.tier.toUpperCase()} · ${pct}%`,
         });
 
+        const compactedMessages = compactMessagesForTurn(this.messages, {
+          keepRecent: 4,
+        });
         const choice = await this.callOpenRouterTurn(
-          this.messages,
+          compactedMessages,
           TOOLS,
           true,
           activeRoute,
@@ -2325,8 +2328,53 @@ class AgentHarness extends EventEmitter {
   }
 }
 
+function compactMessagesForTurn(messages, { keepRecent = 4 } = {}) {
+  if (!Array.isArray(messages) || messages.length <= keepRecent + 2) {
+    return messages;
+  }
+  const cutoff = messages.length - keepRecent;
+  return messages.map((msg, idx) => {
+    if (idx === 0 || idx >= cutoff || !msg) return msg;
+    // Strip old base64 vision frames from earlier turns
+    if (msg.role === "user" && Array.isArray(msg.content)) {
+      const textOnly = msg.content
+        .filter((p) => p && p.type === "text")
+        .map((p) => p.text)
+        .join(" ")
+        .slice(0, 180);
+      return {
+        role: "user",
+        content: `[compacted vision frame] ${textOnly}`.trim(),
+      };
+    }
+    // Caveman-compact old tool outputs to 1 line (~100 chars instead of 5k-20k chars)
+    if (
+      msg.role === "tool" &&
+      typeof msg.content === "string" &&
+      msg.content.length > 220
+    ) {
+      let summary = msg.content.slice(0, 140).replace(/\s+/g, " ");
+      try {
+        const parsed = JSON.parse(msg.content);
+        const status = parsed.ok === false ? "ERR" : "OK";
+        const file = parsed.path || parsed.file || "";
+        const lines = parsed.lines ? `${parsed.lines}L` : "";
+        const err = parsed.error ? ` ${String(parsed.error).slice(0, 80)}` : "";
+        summary = `[${status}${file ? ` ${file}` : ""}${lines ? ` ${lines}` : ""}${err}]`;
+      } catch {}
+      return {
+        role: "tool",
+        tool_call_id: msg.tool_call_id,
+        content: summary,
+      };
+    }
+    return msg;
+  });
+}
+
 module.exports = {
   AgentHarness,
+  compactMessagesForTurn,
   TOOLS,
   DEFAULT_MODEL,
   searchWorkspaceText,
