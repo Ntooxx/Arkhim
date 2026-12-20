@@ -2014,17 +2014,20 @@ class AgentHarness extends EventEmitter {
     this.recordAgentRun(runRecord);
 
     try {
+      let completedNaturally = false;
       for (let turn = 0; turn < maxTurns; turn++) {
         if (!this.running) break;
         const runSpendSoFar = Math.max(0, this.usage.costUsd - startCost);
         if (this.maxRunSpendUsd > 0 && runSpendSoFar >= this.maxRunSpendUsd) {
-          const capMsg = `Safety Spend Cap reached ($${runSpendSoFar.toFixed(3)} / $${this.maxRunSpendUsd.toFixed(2)}). Stopped automatically to protect your balance — raise Max Run Spend in Runtime Settings if needed.`;
+          const capMsg = `Safety Spend Cap reached ($${runSpendSoFar.toFixed(3)} / $${this.maxRunSpendUsd.toFixed(2)}). Stopped automatically to protect your balance — click Continue to resume or raise Max Run Spend in Runtime Settings.`;
           this.emit("chat", {
             role: "assistant",
             text: capMsg,
+            canContinue: true,
             ts: Date.now(),
           });
           finalText = capMsg;
+          completedNaturally = true;
           break;
         }
         const pct = Math.min(92, Math.round(14 + (turn / maxTurns) * 78));
@@ -2035,7 +2038,7 @@ class AgentHarness extends EventEmitter {
         });
 
         const compactedMessages = compactMessagesForTurn(this.messages, {
-          keepRecent: 4,
+          keepRecent: 2,
         });
         const choice = await this.callOpenRouterTurn(
           compactedMessages,
@@ -2050,7 +2053,10 @@ class AgentHarness extends EventEmitter {
         const toolCalls = Array.isArray(choice.tool_calls)
           ? choice.tool_calls
           : [];
-        if (!toolCalls.length) break;
+        if (!toolCalls.length) {
+          completedNaturally = true;
+          break;
+        }
 
         const results = await Promise.all(
           toolCalls.map(async (tc) => {
@@ -2130,6 +2136,16 @@ class AgentHarness extends EventEmitter {
             ],
           });
         }
+      }
+      if (this.running && !completedNaturally) {
+        const stopMsg = `Paused at step limit (${maxTurns}/${maxTurns} steps). Click Continue to keep going from where it stopped.`;
+        this.emit("chat", {
+          role: "assistant",
+          text: stopMsg,
+          canContinue: true,
+          ts: Date.now(),
+        });
+        finalText = stopMsg;
       }
       runRecord.status = this.running ? "Succeeded" : "Stopped";
     } catch (err) {
@@ -2328,7 +2344,7 @@ class AgentHarness extends EventEmitter {
   }
 }
 
-function compactMessagesForTurn(messages, { keepRecent = 4 } = {}) {
+function compactMessagesForTurn(messages, { keepRecent = 2 } = {}) {
   if (!Array.isArray(messages) || messages.length <= keepRecent + 2) {
     return messages;
   }
@@ -2345,6 +2361,39 @@ function compactMessagesForTurn(messages, { keepRecent = 4 } = {}) {
       return {
         role: "user",
         content: `[compacted vision frame] ${textOnly}`.trim(),
+      };
+    }
+    // Compact large assistant tool_calls arguments (e.g. write_file payloads of 5k-20k chars)
+    if (msg.role === "assistant" && Array.isArray(msg.tool_calls)) {
+      const compactCalls = msg.tool_calls.map((tc) => {
+        const rawArgs = tc?.function?.arguments;
+        if (typeof rawArgs === "string" && rawArgs.length > 260) {
+          let compactArgs = JSON.stringify({
+            compacted: true,
+            bytes: rawArgs.length,
+          });
+          try {
+            const parsed = JSON.parse(rawArgs);
+            const target = parsed.path || parsed.file || parsed.command || "";
+            compactArgs = JSON.stringify({
+              path: target,
+              compacted: `${rawArgs.length} chars written`,
+            });
+          } catch {}
+          return {
+            ...tc,
+            function: { ...tc.function, arguments: compactArgs },
+          };
+        }
+        return tc;
+      });
+      return {
+        ...msg,
+        content:
+          typeof msg.content === "string" && msg.content.length > 400
+            ? msg.content.slice(0, 260) + "…"
+            : msg.content,
+        tool_calls: compactCalls,
       };
     }
     // Caveman-compact old tool outputs to 1 line (~100 chars instead of 5k-20k chars)

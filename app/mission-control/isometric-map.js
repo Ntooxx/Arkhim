@@ -1004,7 +1004,28 @@
       const coreKey = this.focusedCore;
       const plat = PLATFORMS[coreKey] || PLATFORMS.backend;
       const coreData = this.architecture?.cores?.[coreKey];
-      const subCores = coreData?.subCores || [];
+      let subCores = coreData?.subCores || [];
+
+      if (!subCores.length) {
+        const liveNodes = Array.from(this.nodes.values()).filter(
+          (n) => (n.zone || "backend") === coreKey,
+        );
+        if (liveNodes.length) {
+          subCores = liveNodes.slice(0, 12).map((n) => ({
+            id: `live:${n.id}`,
+            core: coreKey,
+            name: n.label || n.tool || n.file || "Runtime Activity",
+            fileCount: n.file ? 1 : 0,
+            loc: (n.events || []).length,
+            files: n.file ? [{ file: n.file, name: n.label, loc: 0 }] : [],
+            exports: [],
+            routes: [],
+            outgoing: [],
+            summary: `${(n.events || []).length} live runtime event(s) — ${n.events?.[0]?.detail || n.label || ""}`,
+            _liveNode: n,
+          }));
+        }
+      }
 
       if (!subCores.length) {
         ctx.save();

@@ -1521,31 +1521,31 @@
 
   function onReasoning(r) {
     if (!r || !r.text) return;
-    let card = state.reasoningCards.get(r.id);
-    if (!card) {
+    let card = state.activeReasoningCard;
+    if (!card || !card.details.isConnected) {
       const details = document.createElement("details");
       details.className = "thinking-card";
-      details.open = true;
+      details.open = false;
       const summary = document.createElement("summary");
       const pre = document.createElement("pre");
       details.append(summary, pre);
       chatStream.appendChild(details);
-      card = { details, summary, pre };
-      state.reasoningCards.set(r.id, card);
+      card = { details, summary, pre, parts: new Map() };
+      state.activeReasoningCard = card;
     }
+    card.parts.set(r.id || "main", r.text);
+    const combined = Array.from(card.parts.values()).join("\n---\n");
+    const stepCount = card.parts.size;
     const chars =
-      r.text.length >= 1000
-        ? `${(r.text.length / 1000).toFixed(1)}k`
-        : `${r.text.length}`;
+      combined.length >= 1000
+        ? `${(combined.length / 1000).toFixed(1)}k`
+        : `${combined.length}`;
     card.summary.textContent = r.streaming
-      ? `Thinking live... (${chars} chars)`
-      : `Reasoning (${chars} chars)`;
-    card.pre.textContent = r.text;
+      ? `Thinking live... (${stepCount} step${stepCount > 1 ? "s" : ""} · ${chars} chars)`
+      : `Reasoning · ${stepCount} step${stepCount > 1 ? "s" : ""} (${chars} chars)`;
+    card.pre.textContent = combined;
     card.pre.scrollTop = card.pre.scrollHeight;
     chatStream.scrollTop = chatStream.scrollHeight;
-    if (!r.streaming) {
-      state.reasoningCards.delete(r.id);
-    }
   }
 
   function onToolStream(t) {
@@ -1568,6 +1568,9 @@
   // --- Streaming Chat & Command Bar ---
   function onChatMessage(msg) {
     if (!msg || !msg.text) return;
+    if (msg.role === "user") {
+      state.activeReasoningCard = null;
+    }
     if (msg.id && state.streamBubbles.has(msg.id)) {
       const el = state.streamBubbles.get(msg.id);
       el.textContent = msg.text;
@@ -1578,6 +1581,22 @@
     const div = document.createElement("div");
     div.className = `bubble ${msg.role || "assistant"}`;
     div.textContent = msg.text;
+    if (msg.canContinue) {
+      const row = document.createElement("div");
+      row.style.marginTop = "8px";
+      const btn = document.createElement("button");
+      btn.className = "btn primary sm";
+      btn.textContent = "Continue →";
+      btn.onclick = () => {
+        btn.disabled = true;
+        btn.textContent = "Continuing...";
+        promptInput.value =
+          "Continue from where you stopped and finish the remaining steps cleanly.";
+        submitPrompt();
+      };
+      row.appendChild(btn);
+      div.appendChild(row);
+    }
     chatStream.appendChild(div);
     if (msg.id && msg.streaming) state.streamBubbles.set(msg.id, div);
     chatStream.scrollTop = chatStream.scrollHeight;
