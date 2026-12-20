@@ -235,8 +235,9 @@
           <div style="display:flex;gap:6px;align-items:center;padding:8px 10px;border-radius:8px;background:#0a0a0d;border:1px solid rgba(255,255,255,0.14)">
             <input id="file-ai-input" class="field" style="flex:1;padding:5px 8px;font-size:11.5px" placeholder="Ask or edit ${escapeHtml(node.file.split("/").pop())}..." />
             <button class="btn primary sm" id="btn-file-ai-send">Ask / Edit</button>
-            <button class="btn sm" id="btn-file-ai-explain">Explain</button>
+            <button class="btn sm" id="btn-file-ai-explain" title="Instant 0-token local code breakdown">Explain (0-tok)</button>
           </div>
+          <div id="file-explain-box" style="display:none;padding:10px 12px;border-radius:8px;background:#0b0c12;border:1px solid rgba(191,211,245,0.28);font-size:11.5px;line-height:1.55;color:#e4e4e7"></div>
           <div style="display:flex;align-items:center;justify-content:space-between;gap:8px">
             <div class="code-tabs">
               <button class="code-tab active" id="tab-code">Code${fullCode ? ` (${fullCode.lines}L)` : ""}</button>
@@ -404,10 +405,52 @@
           });
         }
         if (btnFileAiExplain) {
+          const explainBox = drawerBody.querySelector("#file-explain-box");
           btnFileAiExplain.onclick = () => {
-            dispatchFilePrompt(
-              `Explain ${node.file} concisely: its responsibility, key functions/exports, and how it connects to the rest of the project.`,
-            );
+            if (!explainBox) return;
+            if (explainBox.style.display === "block") {
+              explainBox.style.display = "none";
+              return;
+            }
+            const src = fullCode?.content || "";
+            const lines = src ? src.split(/\r?\n/).length : 0;
+            const imports = Array.from(
+              new Set([
+                ...[
+                  ...src.matchAll(
+                    /(?:import\s+.*?\s+from\s+["']([^"']+)["']|require\(["']([^"']+)["']\))/g,
+                  ),
+                ].map((m) => m[1] || m[2]),
+              ]),
+            ).slice(0, 8);
+            const funcs = Array.from(
+              new Set([
+                ...[
+                  ...src.matchAll(
+                    /(?:async\s+)?function\s+([A-Za-z_$][A-Za-z0-9_$]*)/g,
+                  ),
+                ].map((m) => m[1]),
+                ...[...src.matchAll(/class\s+([A-Za-z_$][A-Za-z0-9_$]*)/g)].map(
+                  (m) => `class ${m[1]}`,
+                ),
+                ...[
+                  ...src.matchAll(/def\s+([A-Za-z_][A-Za-z0-9_]*)\s*\(/g),
+                ].map((m) => m[1]),
+                ...[
+                  ...src.matchAll(/pub\s+fn\s+([A-Za-z_][A-Za-z0-9_]*)/g),
+                ].map((m) => m[1]),
+              ]),
+            ).slice(0, 10);
+            const firstComment = (src.match(
+              /^\s*(?:\/\/|#|\/\*)\s*(.{8,140})/,
+            ) || [])[1];
+            explainBox.innerHTML = `
+              <div style="font-family:var(--mono);font-size:10px;color:#bfd3f5;letter-spacing:0.12em;margin-bottom:6px">0-TOKEN INSTANT BREAKDOWN · ${lines} LINES</div>
+              ${firstComment ? `<div style="margin-bottom:6px;color:#ffffff">${escapeHtml(firstComment.replace(/\*\/$/, "").trim())}</div>` : ""}
+              <div><strong style="color:#a1a1aa">Symbols (${funcs.length}):</strong> ${funcs.length ? escapeHtml(funcs.join(", ")) : "No top-level functions detected"}</div>
+              <div><strong style="color:#a1a1aa">Imports (${imports.length}):</strong> ${imports.length ? escapeHtml(imports.join(", ")) : "Zero external imports (standalone)"}</div>
+            `;
+            explainBox.style.display = "block";
           };
         }
         editorArea?.addEventListener("keydown", (e) => {
