@@ -1,0 +1,240 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>ARKHIM IDE — Technical Architecture, Security &amp; CLI Reference</title>
+    <link rel="preconnect" href="https://fonts.googleapis.com" />
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+    <link
+      href="https://fonts.googleapis.com/css2?family=Geist+Mono:wght@400;500;600&family=Geist:wght@300;400;500;600;700&display=swap"
+      rel="stylesheet"
+    />
+    <meta
+      name="description"
+      content="Under-the-hood technical architecture of ARKHIM IDE: 0-token fractal static analyzer, 17+ agent tools, SHA-256 hash-chained policy gate, Docker sandbox, MCP proxy, and automated test suite."
+    />
+    <style>
+      :root {
+        --bg: #000000;
+        --surface: #060608;
+        --card: #0a0a0d;
+        --line: rgba(255, 255, 255, 0.14);
+        --line-strong: rgba(255, 255, 255, 0.32);
+        --ink: #ffffff;
+        --ink-2: #e4e4e7;
+        --muted: #a1a1aa;
+        --accent: #ffffff;
+        --green: #e4e4e7;
+        --danger: #f43f5e;
+        --mono: "Geist Mono", "JetBrains Mono", ui-monospace, monospace;
+        --sans: "Geist", "Inter", system-ui, -apple-system, sans-serif;
+      }
+      * { box-sizing: border-box; }
+      body {
+        margin: 0;
+        background: var(--bg);
+        color: var(--ink);
+        font-family: var(--sans);
+        -webkit-font-smoothing: antialiased;
+        padding-top: 66px;
+      }
+      a { color: inherit; text-decoration: none; }
+      .site-nav {
+        position: fixed;
+        top: 0; left: 0; right: 0; z-index: 100;
+        height: 66px; padding: 0 4.5vw;
+        display: flex; align-items: center; justify-content: space-between;
+        background: rgba(4, 5, 8, 0.88);
+        backdrop-filter: blur(18px);
+        border-bottom: 1px solid var(--line);
+      }
+      .nav-brand { display: inline-flex; align-items: center; gap: 12px; font-weight: 700; letter-spacing: 0.34em; font-size: 16px; }
+      .nav-tag { font-family: var(--mono); font-size: 11px; letter-spacing: 0.08em; color: #e4e4e7; background: rgba(255,255,255,0.08); border: 1px solid rgba(255,255,255,0.24); padding: 3px 9px; border-radius: 4px; }
+      .btn {
+        display: inline-flex; align-items: center; gap: 8px;
+        padding: 9px 16px; border-radius: 6px;
+        border: 1px solid var(--line-strong);
+        background: var(--card); color: #fff;
+        font-size: 13px; font-weight: 600; cursor: pointer;
+      }
+      .btn:hover { background: rgba(255,255,255,0.12); border-color: #fff; }
+      .btn.primary { background: #fff; color: #000; border-color: #fff; font-weight: 700; }
+
+      .wrap { max-width: 1200px; margin: 0 auto; padding: 64px 4.5vw; }
+      .border-top { border-top: 1px solid var(--line); }
+      .eyebrow { font-family: var(--mono); font-size: 12px; letter-spacing: 0.16em; color: var(--accent); text-transform: uppercase; margin-bottom: 10px; }
+      h1 { margin: 0 0 14px; font-size: clamp(30px, 4vw, 46px); font-weight: 600; letter-spacing: -0.02em; }
+      h2 { margin: 0 0 24px; font-size: clamp(22px, 2.6vw, 30px); font-weight: 600; }
+      .lead { margin: 0; max-width: 720px; font-size: 16px; color: var(--muted); line-height: 1.65; }
+
+      .ascii-split { display: grid; grid-template-columns: 1.15fr 0.85fr; gap: 18px; }
+      .panel {
+        background: var(--surface);
+        border: 1px solid var(--line-strong);
+        border-radius: 10px;
+        overflow: hidden;
+        display: flex;
+        flex-direction: column;
+      }
+      .panel-head {
+        display: flex; justify-content: space-between; align-items: center;
+        padding: 12px 16px; background: var(--card); border-bottom: 1px solid var(--line);
+        font-family: var(--mono); font-size: 12px; color: var(--ink-2);
+      }
+      pre {
+        margin: 0; padding: 18px;
+        font-family: var(--mono); font-size: 12px; line-height: 1.5;
+        color: #e4e4e7; overflow-x: auto; flex: 1;
+      }
+      .dim { color: #71717a; }
+      .hi { color: #ffffff; font-weight: 700; }
+      .warn { color: var(--danger); }
+
+      .spec-grid { display: grid; grid-template-columns: repeat(3, 1fr); gap: 16px; }
+      .spec-card {
+        background: var(--card); border: 1px solid var(--line); border-radius: 10px;
+        padding: 22px; display: flex; flex-direction: column; gap: 10px;
+      }
+      .spec-card h3 { margin: 0; font-size: 17px; }
+      .spec-card p { margin: 0; font-size: 14px; color: var(--muted); line-height: 1.6; }
+      code { font-family: var(--mono); font-size: 12.5px; color: var(--ink-2); background: rgba(255,255,255,0.08); padding: 1px 5px; border-radius: 4px; }
+
+      footer { border-top: 1px solid var(--line); padding: 34px 4.5vw; color: var(--muted); font-size: 13px; }
+      .footer-inner { max-width: 1200px; margin: 0 auto; display: flex; justify-content: space-between; flex-wrap: wrap; gap: 12px; }
+
+      @media (max-width: 960px) {
+        .ascii-split, .spec-grid { grid-template-columns: 1fr; }
+      }
+    </style>
+  </head>
+  <body>
+    <header class="site-nav">
+      <div style="display:flex;align-items:center;gap:14px">
+        <a href="./index.html" class="nav-brand">ARKHIM</a>
+        <span class="nav-tag">TECHNICAL SPECS</span>
+      </div>
+      <div style="display:flex;gap:10px">
+        <a class="btn" href="./index.html">← Back to Overview</a>
+        <a class="btn primary" href="https://github.com/Ntooxx/Arkhim" target="_blank" rel="noreferrer">GitHub Repo</a>
+      </div>
+    </header>
+
+    <main>
+      <section class="wrap">
+        <div class="eyebrow">UNDER THE HOOD</div>
+        <h1>Architecture, Security &amp; Engineering Reference</h1>
+        <p class="lead">
+          ARKHIM IDE is built on Electron 45 + Node.js 22 with zero external database dependencies. Every static analysis pass, parameter tune, policy check, and syntax verification runs locally and deterministically before an LLM is invoked.
+        </p>
+      </section>
+
+      <section class="wrap border-top">
+        <div class="eyebrow">EXECUTION PIPELINE</div>
+        <h2>0-Token Prepass → Verified Edit</h2>
+        <div class="ascii-split">
+          <div class="panel">
+            <div class="panel-head">
+              <span>ARKHIM // FRACTAL EXECUTION PIPELINE</span>
+              <span style="color:var(--green)">LOCAL-FIRST</span>
+            </div>
+            <pre><span class="dim">┌────────────────────────────────────────────────────────────────────┐</span>
+<span class="dim">│</span> <span class="hi">01. WORKSPACE INGESTION (0 TOKENS)</span>                                 <span class="dim">│</span>
+<span class="dim">│</span>   repo/ ──▶ analyzer.js ──▶ [Core Hub] ──┬──▶ Frontend (DOM/GL)    <span class="dim">│</span>
+<span class="dim">│</span>                            (JS/TS/RS/PY) ├──▶ Backend  (IPC/API)   <span class="dim">│</span>
+<span class="dim">│</span>                                          ├──▶ MCP/Tools + Skills   <span class="dim">│</span>
+<span class="dim">│</span>                                          └──▶ Behavior FSM Graph   <span class="dim">│</span>
+<span class="dim">└───────────────────────────────┬────────────────────────────────────┘</span>
+                                <span class="dim">▼</span>
+<span class="dim">┌────────────────────────────────────────────────────────────────────┐</span>
+<span class="dim">│</span> <span class="hi">02. TARGETING &amp; ROUTING (0 TOKENS)</span>                                 <span class="dim">│</span>
+<span class="dim">│</span>   Pick DOM/Canvas ──▶ Exact Selector + 220x220px Vision Crop       <span class="dim">│</span>
+<span class="dim">│</span>   Live Tuner 60FPS ─▶ Direct AST/Regex Patch (No LLM) ──▶ Hot Sync <span class="dim">│</span>
+<span class="dim">│</span>   ARKHIM Choices ─────▶ [Eco: Pick] | [Balanced: Code] | [High]      <span class="dim">│</span>
+<span class="dim">└───────────────────────────────┬────────────────────────────────────┘</span>
+                                <span class="dim">▼</span>
+<span class="dim">┌────────────────────────────────────────────────────────────────────┐</span>
+<span class="dim">│</span> <span class="hi">03. FAIL-CLOSED GUARD &amp; VERIFIER</span>                                   <span class="dim">│</span>
+<span class="dim">│</span>   Policy Gate ──▶ <span class="warn">[BLOCK destructive cmd]</span> ──▶ SHA-256 Audit Chain   <span class="dim">│</span>
+<span class="dim">│</span>   Docker Sandbox (--cap-drop=ALL) ──────────▶ Multi-Lang Verifier  <span class="dim">│</span>
+<span class="dim">│</span>   capture_preview() PNG Self-Check ─────────▶ 1-Click Rewind Snap  <span class="dim">│</span>
+<span class="dim">└────────────────────────────────────────────────────────────────────┘</span></pre>
+          </div>
+
+          <div class="panel">
+            <div class="panel-head">
+              <span>CLI // QUICKSTART &amp; TESTS</span>
+              <button class="btn" style="padding:4px 10px;font-size:11px" id="btn-copy-cli">Copy</button>
+            </div>
+            <pre><span class="dim"># Clone &amp; run in development (Node 22.13+)</span>
+<span class="hi">$ git clone https://github.com/Ntooxx/Arkhim.git</span>
+<span class="hi">$ cd Arkhim &amp;&amp; npm install</span>
+<span class="hi">$ npm start</span>
+
+<span class="dim"># Launch directly on any workspace</span>
+<span class="hi">$ npm run dive -- /path/to/repo</span>
+
+<span class="dim"># Prettier + 41 automated unit/integration tests</span>
+<span class="hi">$ npm run check</span>
+<span class="dim">  ✔ 41/41 tests passed</span>
+
+<span class="dim"># Live Electron GUI E2E (17 assertions, 0 errors)</span>
+<span class="hi">$ npm run test:e2e</span>
+
+<span class="dim"># Wrap any stdio MCP server</span>
+<span class="hi">$ npm run mcp-proxy -- --name "My MCP" --token &lt;tok&gt; -- &lt;cmd&gt;</span></pre>
+          </div>
+        </div>
+      </section>
+
+      <section class="wrap border-top">
+        <div class="eyebrow">SUBSYSTEMS &amp; GUARANTEES</div>
+        <h2>Deterministic Engineering Modules</h2>
+        <div class="spec-grid">
+          <div class="spec-card">
+            <h3>SHA-256 Policy Audit Chain</h3>
+            <p>Fail-closed interceptor blocks destructive shell/disk commands and appends every decision to <code>policy-audit.jsonl</code> with SHA-256 hash chaining to detect tampering.</p>
+          </div>
+          <div class="spec-card">
+            <h3>Docker Container Sandbox</h3>
+            <p>Optional hardened execution (<code>--cap-drop=ALL</code>, <code>--security-opt=no-new-privileges</code>, sanitized child env) that fails closed when the Docker daemon is offline.</p>
+          </div>
+          <div class="spec-card">
+            <h3>Multi-Language Verifier</h3>
+            <p>Deterministic syntax validation for JS, TS, JSON, HTML inline <code>&lt;script&gt;</code>, CSS, Rust, and Python before saving edits, paired with 1-click Rewind snapshots.</p>
+          </div>
+          <div class="spec-card">
+            <h3>17+ Agent Tools &amp; Swarm</h3>
+            <p>Zero-dep symbol index &amp; reference tracing across 4 languages, live PNG <code>capture_preview</code> self-checks, managed dev servers, parallel Swarm orbs, and skill registry.</p>
+          </div>
+          <div class="spec-card">
+            <h3>Behavior FSM &amp; Tracing</h3>
+            <p>Static extraction of <code>switch(state)</code> machines and API pipelines at 0 tokens, plus edge-triggered <code>window.arkhimTrace()</code> deduplication at 60 FPS.</p>
+          </div>
+          <div class="spec-card">
+            <h3>Encrypted Storage &amp; Redaction</h3>
+            <p>API keys encrypted via Electron <code>safeStorage</code> (DPAPI / Keychain). Rotating runtime logs automatically redact API keys and Bearer tokens.</p>
+          </div>
+        </div>
+      </section>
+    </main>
+
+    <footer>
+      <div class="footer-inner">
+        <span>ARKHIM IDE · Technical Reference · Apache License 2.0</span>
+        <a href="./index.html">← Return to ARKHIM Overview</a>
+      </div>
+    </footer>
+
+    <script>
+      const btn = document.getElementById("btn-copy-cli");
+      btn?.addEventListener("click", async () => {
+        try {
+          await navigator.clipboard.writeText("git clone https://github.com/Ntooxx/Arkhim.git\ncd Arkhim && npm install\nnpm start");
+          btn.textContent = "Copied ✓";
+          setTimeout(() => (btn.textContent = "Copy"), 1600);
+        } catch {}
+      });
+    </script>
+  </body>
+</html>

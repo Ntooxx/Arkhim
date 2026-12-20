@@ -1,0 +1,41 @@
+{
+  "name": "arkhim-harness",
+  "productName": "ARKHIM",
+  "version": "0.1.0",
+  "author": "Arkhim",
+  "private": false,
+  "description": "Stop reading code you didn't write. A spatial IDE where you see, click, and steer AI software visually.",
+  "repository": {
+    "type": "git",
+    "url": "git+https://github.com/Ntooxx/Arkhim.git"
+  },
+  "main": "scripts/mission-control.js",
+  "bin": {
+    "arkhim-dive": "app/mission-control/cli.js"
+  },
+  "scripts": {
+    "start": "node scripts/start.js scripts/mission-control.js",
+    "dive": "node app/mission-control/cli.js",
+    "mission-control": "node scripts/start.js scripts/mission-control.js",
+    "mcp-proxy": "node app/mission-control/mcp-proxy.js",
+    "test": "node --test",
+    "test:e2e": "node scripts/e2e-electron.js",
+    "check": "prettier --check app scripts test package.json && node --test",
+    "dist:win": "electron-builder --config packaging/arkhim-dive-builder.json --win",
+    "dist:win:dir": "electron-builder --config packaging/arkhim-dive-builder.json --win --dir -c.electronDist=node_modules/electron/dist -c.win.signAndEditExecutable=false",
+    "dist:dive": "electron-builder --config packaging/arkhim-dive-builder.json --win"
+  },
+  "devDependencies": {
+    "codemirror": "^5.65.21",
+    "electron": "^45.7.0",
+    "electron-builder": "^26.18.0",
+    "prettier": "^3.10.3"
+  },
+  "license": "Apache-2.0",
+  "engines": {
+    "node": ">=22.13.0"
+  },
+  "dependencies": {
+    "electron-updater": "^6.8.11"
+  }
+}

@@ -1,0 +1,2079 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <meta
+      http-equiv="Content-Security-Policy"
+      content="default-src 'self'; script-src 'self'; style-src 'self' 'unsafe-inline'; img-src 'self' data: blob: http://127.0.0.1:* http://localhost:*; font-src 'self' data:; connect-src 'self' http://127.0.0.1:* http://localhost:* ws://127.0.0.1:* ws://localhost:*; object-src 'none';"
+    />
+    <title>ARKHIM // Cognitive Architect Harness</title>
+    <link rel="stylesheet" href="./vendor/codemirror/codemirror.css" />
+    <link rel="stylesheet" href="./vendor/codemirror/dialog.css" />
+    <link rel="stylesheet" href="./styles.css" />
+  </head>
+  <body>
+    <!-- ================= EXACT ARKHIM WEBGL2 ECLIPSE LANDING ================= -->
+    <div class="splash" id="arkhim-splash">
+      <canvas id="gl" class="launch-landscape"></canvas>
+      <div class="launch-grain"></div>
+      <div class="launch-top">
+        <div class="launch-brand">ARKHIM<span>®</span></div>
+        <div class="launch-runtime"><i></i> LOCAL RUNTIME</div>
+      </div>
+      <div class="launch-copy">
+        <div class="launch-eyebrow">LOCAL-FIRST AGENT RUNTIME</div>
+        <h1>ARKHIM</h1>
+        <div class="launch-subtitle">AI AGENTS</div>
+        <span class="launch-rule"></span>
+        <p class="launch-tagline">INTELLIGENCE THAT WORKS</p>
+      </div>
+      <div class="launch-bottom">
+        <div class="launch-caption">
+          SPATIAL VISUAL HARNESS · ZERO-TOKEN MAP
+        </div>
+        <div class="launch-actions">
+          <div class="launch-action-row">
+            <button class="launch-enter" id="btn-enter-harness">
+              ENTER HARNESS <span>→</span>
+            </button>
+            <button class="launch-chat" id="btn-enter-settings">
+              CONFIGURE RUNTIME
+            </button>
+          </div>
+          <div class="splash-recents" id="splash-recents"></div>
+        </div>
+        <div class="launch-version">DESKTOP RUNTIME</div>
+      </div>
+    </div>
+
+    <!-- ================= MAIN APPLICATION SHELL ================= -->
+    <div class="app-shell">
+      <header class="topbar">
+        <div class="top-left">
+          <button
+            class="brand-btn"
+            id="btn-open-splash"
+            title="Return to ARKHIM Eclipse screen"
+          >
+            <span class="brand-mark">ARKHIM</span>
+            <span class="brand-sub">visual agent runtime</span>
+          </button>
+          <span class="top-sep"></span>
+          <button
+            class="btn sm"
+            id="btn-projects"
+            title="Switch or create workspace"
+          >
+            <svg class="ic" viewBox="0 0 24 24">
+              <path
+                d="M3 7a2 2 0 0 1 2-2h4l2 2h8a2 2 0 0 1 2 2v8a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2Z"
+              />
+            </svg>
+            <span id="project-name">workspace</span>
+            <svg
+              class="ic"
+              style="width: 12px; height: 12px"
+              viewBox="0 0 24 24"
+            >
+              <path d="m6 9 6 6 6-6" />
+            </svg>
+          </button>
+          <button
+            class="btn sm"
+            id="btn-rewind"
+            title="Undo last file edit checkpoint"
+          >
+            <svg class="ic" viewBox="0 0 24 24">
+              <path d="M9 14 4 9l5-5" />
+              <path d="M20 20v-7a4 4 0 0 0-4-4H4" />
+            </svg>
+            <span id="rewind-label">Rewind</span>
+          </button>
+        </div>
+
+        <!-- CENTERED SEGMENTED NAV RAIL (mirrors sidebar views) -->
+        <nav class="topnav" id="topnav" aria-label="Primary views">
+          <span class="topnav-glider" id="topnav-glider"></span>
+          <button
+            class="topnav-item active"
+            data-view="harness"
+            title="Harness"
+          >
+            <svg class="ic" viewBox="0 0 24 24">
+              <circle cx="12" cy="12" r="3" />
+              <ellipse
+                cx="12"
+                cy="12"
+                rx="10"
+                ry="4.5"
+                transform="rotate(-25 12 12)"
+              />
+            </svg>
+            <span class="topnav-label">Harness</span>
+          </button>
+          <button class="topnav-item" data-view="runs" title="Runs &amp; Swarm">
+            <svg class="ic" viewBox="0 0 24 24">
+              <circle cx="12" cy="5" r="2.5" />
+              <circle cx="6" cy="18" r="2.5" />
+              <circle cx="18" cy="18" r="2.5" />
+              <path d="M12 7.5 7.5 16M12 7.5l4.5 8.5M8.5 18h7" />
+            </svg>
+            <span class="topnav-label">Runs</span>
+          </button>
+          <button
+            class="topnav-item"
+            data-view="memory"
+            title="Memory &amp; Skills"
+          >
+            <svg class="ic" viewBox="0 0 24 24">
+              <path d="m12 3 9 4.5-9 4.5-9-4.5L12 3Z" />
+              <path d="m3 12 9 4.5 9-4.5" />
+              <path d="m3 16.5 9 4.5 9-4.5" />
+            </svg>
+            <span class="topnav-label">Memory</span>
+          </button>
+          <button
+            class="topnav-item"
+            data-view="ship"
+            title="Ship &amp; Packages"
+          >
+            <svg class="ic" viewBox="0 0 24 24">
+              <circle cx="6" cy="6" r="2.5" />
+              <circle cx="18" cy="6" r="2.5" />
+              <circle cx="6" cy="18" r="2.5" />
+              <path d="M6 8.5v7M18 8.5a6 6 0 0 1-6 6H8.5" />
+            </svg>
+            <span class="topnav-label">Ship</span>
+          </button>
+          <button
+            class="topnav-item"
+            data-view="tools"
+            title="Tools &amp; Policy"
+          >
+            <svg class="ic" viewBox="0 0 24 24">
+              <circle cx="12" cy="12" r="8" />
+              <circle cx="12" cy="12" r="3" />
+              <path d="M12 4v5M12 15v5M4 12h5M15 12h5" />
+            </svg>
+            <span class="topnav-label">Tools</span>
+          </button>
+          <button class="topnav-item" data-view="settings" title="Runtime">
+            <svg class="ic" viewBox="0 0 24 24">
+              <circle cx="12" cy="12" r="3" />
+              <path
+                d="M12 2v3M12 19v3M4.9 4.9l2.1 2.1M17 17l2.1 2.1M2 12h3M19 12h3M4.9 19.1 7 17M17 7l2.1-2.1"
+              />
+            </svg>
+            <span class="topnav-label">Runtime</span>
+          </button>
+        </nav>
+
+        <div class="top-right">
+          <div
+            class="telemetry-pill"
+            title="Live session tokens, cost & latency"
+          >
+            <span>TOK <strong id="tel-tok">0</strong></span>
+            <span>·</span>
+            <span>COST <strong id="tel-cost">$0.000</strong></span>
+            <span>·</span>
+            <span>LAT <strong id="tel-lat">0.0s</strong></span>
+          </div>
+          <div class="status-block">
+            <span class="op-dot" id="op-dot"></span>
+            <div class="status-text">
+              <span class="status-title" id="conn-text"
+                >SYSTEM OPERATIONAL</span
+              >
+              <span class="status-sub" id="top-model-sub"
+                >openrouter · ready</span
+              >
+            </div>
+          </div>
+        </div>
+      </header>
+
+      <div class="body-shell">
+        <!-- LEFT SIDEBAR (COHERENT ARKHIM DIVE ARCHITECTURE) -->
+        <aside class="sidebar" id="arkhim-sidebar">
+          <nav class="nav-list">
+            <button class="nav-item active" data-view="harness">
+              <svg class="ic" viewBox="0 0 24 24">
+                <circle cx="12" cy="12" r="3" />
+                <ellipse
+                  cx="12"
+                  cy="12"
+                  rx="10"
+                  ry="4.5"
+                  transform="rotate(-25 12 12)"
+                />
+              </svg>
+              <span class="nav-label">Harness</span>
+            </button>
+            <button class="nav-item" data-view="runs">
+              <svg class="ic" viewBox="0 0 24 24">
+                <circle cx="12" cy="5" r="2.5" />
+                <circle cx="6" cy="18" r="2.5" />
+                <circle cx="18" cy="18" r="2.5" />
+                <path d="M12 7.5 7.5 16M12 7.5l4.5 8.5M8.5 18h7" />
+              </svg>
+              <span class="nav-label">Runs &amp; Swarm</span>
+            </button>
+            <button class="nav-item" data-view="memory">
+              <svg class="ic" viewBox="0 0 24 24">
+                <path d="m12 3 9 4.5-9 4.5-9-4.5L12 3Z" />
+                <path d="m3 12 9 4.5 9-4.5" />
+                <path d="m3 16.5 9 4.5 9-4.5" />
+              </svg>
+              <span class="nav-label">Memory &amp; Skills</span>
+            </button>
+            <button class="nav-item" data-view="ship">
+              <svg class="ic" viewBox="0 0 24 24">
+                <circle cx="6" cy="6" r="2.5" />
+                <circle cx="18" cy="6" r="2.5" />
+                <circle cx="6" cy="18" r="2.5" />
+                <path d="M6 8.5v7M18 8.5a6 6 0 0 1-6 6H8.5" />
+              </svg>
+              <span class="nav-label">Ship &amp; Packages</span>
+            </button>
+            <button class="nav-item" data-view="tools">
+              <svg class="ic" viewBox="0 0 24 24">
+                <circle cx="12" cy="12" r="8" />
+                <circle cx="12" cy="12" r="3" />
+                <path d="M12 4v5M12 15v5M4 12h5M15 12h5" />
+              </svg>
+              <span class="nav-label">Tools &amp; Policy</span>
+            </button>
+            <button class="nav-item" data-view="settings">
+              <svg class="ic" viewBox="0 0 24 24">
+                <circle cx="12" cy="12" r="3" />
+                <path
+                  d="M12 2v3M12 19v3M4.9 4.9l2.1 2.1M17 17l2.1 2.1M2 12h3M19 12h3M4.9 19.1 7 17M17 7l2.1-2.1"
+                />
+              </svg>
+              <span class="nav-label">Runtime</span>
+            </button>
+          </nav>
+
+          <div class="sidebar-foot">
+            <div class="sidebar-motto">
+              HIGHER<br />INTELLIGENCE<br />THROUGH<br />COMPOUND AGENTS.
+            </div>
+            <button
+              class="sidebar-cta"
+              id="btn-toggle-sidebar"
+              title="Collapse / expand sidebar"
+            >
+              <span class="sidebar-cta-label">Compact Rail</span>
+              <svg class="ic" viewBox="0 0 24 24">
+                <rect x="3" y="4" width="18" height="16" rx="2" />
+                <path d="M9 4v16" />
+              </svg>
+            </button>
+          </div>
+        </aside>
+
+        <!-- MAIN VIEWS HOST -->
+        <div class="views-host">
+          <!-- ========== VIEW 1: HARNESS (3D MAP + LIVE VIEWPORT) ========== -->
+          <section class="view-pane active" id="view-harness">
+            <main class="main-deck" id="main-deck">
+              <section class="panel map-panel">
+                <div class="panel-head">
+                  <div style="display: flex; align-items: center; gap: 8px">
+                    <button
+                      class="btn sm"
+                      id="btn-surface-root"
+                      style="display: none"
+                    >
+                      ← Root
+                    </button>
+                    <div
+                      class="code-tabs"
+                      title="Switch between 3D Architecture Map and P8 Live Behavior State-Machine Graph"
+                    >
+                      <button class="code-tab active" id="btn-mode-arch">
+                        Architecture
+                      </button>
+                      <button class="code-tab" id="btn-mode-behavior">
+                        Behavior
+                      </button>
+                    </div>
+                    <span class="panel-title" id="map-breadcrumb"
+                      >SPATIAL NEURAL MAP</span
+                    >
+                  </div>
+                  <div style="display: flex; align-items: center; gap: 6px">
+                    <input
+                      id="map-jump-search"
+                      class="field"
+                      style="width: 175px; padding: 4px 9px; font-size: 10.5px"
+                      placeholder="0-tok find: navbar, card..."
+                      title="Type any UI element, CSS class, or symbol + Enter to auto-dive to its exact Core & Sub-Core at 0 tokens"
+                    />
+                    <span
+                      class="panel-title"
+                      id="map-counter"
+                      style="color: #71717a; font-size: 10px"
+                      >0 FILES</span
+                    >
+                    <button
+                      class="btn sm"
+                      id="btn-reset-cam"
+                      title="Reset 3D camera"
+                    >
+                      Reset
+                    </button>
+                    <button
+                      class="btn sm active"
+                      id="btn-dive-mode"
+                      title="Toggle 3D elevation (Ctrl+Shift+D)"
+                    >
+                      3D
+                    </button>
+                  </div>
+                </div>
+
+                <div class="map-stage">
+                  <canvas id="spatial-canvas"></canvas>
+                  <div class="behavior-stage" id="behavior-stage">
+                    <div class="behavior-bar">
+                      <div
+                        class="behavior-machines"
+                        id="behavior-machines-bar"
+                      ></div>
+                      <div style="display: flex; gap: 6px; flex-shrink: 0">
+                        <button class="btn sm" id="btn-scan-behavior">
+                          Scan
+                        </button>
+                      </div>
+                    </div>
+                    <div class="behavior-canvas-wrap">
+                      <canvas id="behavior-canvas"></canvas>
+                    </div>
+                    <div class="behavior-ticker">
+                      <span id="behavior-trace-ticker"
+                        >TRACE IDLE · Ready for live window.arkhimTrace()
+                        events</span
+                      >
+                      <span id="behavior-trace-count" style="color: #71717a"
+                        >0 pulses</span
+                      >
+                    </div>
+                  </div>
+                </div>
+              </section>
+
+              <div
+                class="deck-splitter"
+                id="splitter-map-vp"
+                title="Drag to resize Spatial Map & Live Viewport"
+              ></div>
+
+              <section class="panel viewport-panel">
+                <div class="panel-head">
+                  <span class="panel-title">LIVE VISUAL VIEWPORT</span>
+                  <div style="display: flex; align-items: center; gap: 6px">
+                    <div
+                      class="code-tabs"
+                      title="Deck layout proportions: Build (default), Architect, or Focus"
+                    >
+                      <button
+                        class="code-tab active"
+                        id="btn-layout-build"
+                        data-deck-preset="build"
+                      >
+                        Build
+                      </button>
+                      <button
+                        class="code-tab"
+                        id="btn-layout-arch"
+                        data-deck-preset="architect"
+                      >
+                        Architect
+                      </button>
+                      <button
+                        class="code-tab"
+                        id="btn-layout-focus"
+                        data-deck-preset="focus"
+                      >
+                        Focus
+                      </button>
+                    </div>
+                    <button class="btn sm cyan" id="btn-autoreload">
+                      HOT SYNC: ON
+                    </button>
+                    <button class="btn sm" id="btn-server-logs">Logs</button>
+                    <button class="btn sm" id="btn-fullscreen-vp">
+                      <span id="vp-full-label">Fullscreen</span>
+                    </button>
+                  </div>
+                </div>
+
+                <div class="viewport-toolbar">
+                  <input
+                    id="preview-url"
+                    class="url-input"
+                    placeholder="localhost:3000 or ask agent to build..."
+                  />
+                  <div class="dev-group" title="Responsive preview frame">
+                    <button
+                      class="dev-btn"
+                      id="dev-mobile"
+                      title="Mobile (390px)"
+                    >
+                      <svg class="ic" viewBox="0 0 24 24">
+                        <rect x="7" y="2" width="10" height="20" rx="2" />
+                        <path d="M12 18h.01" />
+                      </svg>
+                    </button>
+                    <button
+                      class="dev-btn"
+                      id="dev-tablet"
+                      title="Tablet (768px)"
+                    >
+                      <svg class="ic" viewBox="0 0 24 24">
+                        <rect x="4" y="3" width="16" height="18" rx="2" />
+                        <path d="M12 17h.01" />
+                      </svg>
+                    </button>
+                    <button
+                      class="dev-btn active"
+                      id="dev-desktop"
+                      title="Desktop (100%)"
+                    >
+                      <svg class="ic" viewBox="0 0 24 24">
+                        <rect x="2" y="3" width="20" height="14" rx="2" />
+                        <path d="M8 21h8M12 17v4" />
+                      </svg>
+                    </button>
+                  </div>
+                  <button
+                    class="btn sm primary"
+                    id="btn-run-dev"
+                    style="display: none"
+                    title="Start this project's detected dev server in 1 click (0 tokens)"
+                  >
+                    ▶ Run Dev
+                  </button>
+                  <button
+                    class="btn sm"
+                    id="btn-pick"
+                    title="Pick DOM or Canvas target"
+                  >
+                    Pick
+                  </button>
+                  <button
+                    class="btn sm"
+                    id="btn-tune"
+                    title="60fps Live Parameter Tuner"
+                  >
+                    <span id="tune-btn-label">Tune</span>
+                  </button>
+                  <button
+                    class="btn sm"
+                    id="btn-visual-check"
+                    title="Snap a live PNG of the viewport so the AI visually inspects & fixes layout/rendering bugs"
+                  >
+                    Visual Check
+                  </button>
+                </div>
+
+                <div class="viewport-body" id="viewport-body">
+                  <div class="viewport-frame" id="viewport-frame">
+                    <div class="build-overlay" id="build-overlay">
+                      <div class="build-overlay-row">
+                        <span id="build-overlay-text"
+                          >SYNCING LIVE BUILD...</span
+                        >
+                        <div
+                          style="display: flex; align-items: center; gap: 8px"
+                        >
+                          <span id="build-overlay-meta" style="color: #71717a"
+                            >LIVE</span
+                          >
+                          <button
+                            class="btn sm danger"
+                            id="btn-stop-steer"
+                            style="
+                              display: none;
+                              padding: 3px 8px;
+                              font-size: 10.5px;
+                            "
+                          >
+                            Stop &amp; Steer
+                          </button>
+                        </div>
+                      </div>
+                      <pre class="build-code-tail" id="build-code-tail"></pre>
+                    </div>
+                    <canvas id="sandbox-canvas"></canvas>
+                    <webview id="live-webview" allowpopups></webview>
+                    <button class="fix-error-btn" id="btn-fix-error">
+                      Fix Error
+                    </button>
+
+                    <div class="server-logs-panel" id="server-logs-panel">
+                      <div class="server-logs-head">
+                        <span>DEV SERVER CONSOLE</span>
+                        <div style="display: flex; gap: 6px">
+                          <button
+                            class="btn sm danger"
+                            id="btn-fix-server-err"
+                            style="display: none; padding: 3px 8px"
+                          >
+                            Fix Server Error
+                          </button>
+                          <button
+                            class="btn sm"
+                            id="btn-stop-server"
+                            style="padding: 3px 8px"
+                          >
+                            Stop Server
+                          </button>
+                          <button
+                            class="btn sm"
+                            id="btn-close-logs"
+                            style="padding: 3px 8px"
+                          >
+                            ✕
+                          </button>
+                        </div>
+                      </div>
+                      <div class="server-logs-body" id="server-logs-body"></div>
+                    </div>
+
+                    <div class="tuner-hud" id="tuner-hud">
+                      <div class="tuner-head">
+                        <span class="pop-title" style="color: #ffffff"
+                          >LIVE TUNER · 0-TOKEN</span
+                        >
+                        <button
+                          class="btn sm"
+                          id="btn-close-tuner"
+                          style="padding: 2px 7px"
+                        >
+                          ✕
+                        </button>
+                      </div>
+                      <div class="tuner-list" id="tuner-list"></div>
+                      <div class="tuner-foot">
+                        <button
+                          class="btn sm primary"
+                          id="btn-apply-params"
+                          style="flex: 1"
+                        >
+                          Sync to Code
+                        </button>
+                        <button class="btn sm" id="btn-refresh-params">
+                          Scan
+                        </button>
+                      </div>
+                    </div>
+                  </div>
+                </div>
+              </section>
+
+              <div
+                class="deck-splitter"
+                id="splitter-vp-chat"
+                title="Drag to resize Live Viewport & Agent Chat"
+              ></div>
+
+              <section class="panel chat-panel" id="command-dock">
+                <div class="panel-head">
+                  <span class="panel-title">AGENT CHAT</span>
+                  <div style="display: flex; align-items: center; gap: 6px">
+                    <button
+                      class="btn sm"
+                      id="btn-swarm-mode"
+                      title="Encourage parallel specialist orbs"
+                    >
+                      Swarm: Off
+                    </button>
+                    <button
+                      class="btn sm"
+                      id="btn-new-chat"
+                      title="Start a fresh conversation"
+                    >
+                      New
+                    </button>
+                    <button
+                      class="btn sm"
+                      id="btn-expand-chat"
+                      title="Widen chat panel"
+                    >
+                      Wide
+                    </button>
+                  </div>
+                </div>
+                <div class="chat-body">
+                  <div class="chat-stream" id="chat-stream"></div>
+                  <div class="chat-composer">
+                    <div class="target-pill" id="target-pill">
+                      <span id="target-pill-text">TARGET</span>
+                      <button id="btn-clear-target" title="Clear target">
+                        ✕
+                      </button>
+                    </div>
+                    <div class="attach-row" id="attach-row"></div>
+                    <input
+                      id="media-file-input"
+                      type="file"
+                      accept="image/*,audio/*,video/*"
+                      multiple
+                      style="display: none"
+                    />
+                    <div class="prompt-shell" id="prompt-shell">
+                      <button
+                        class="btn sm"
+                        id="btn-attach"
+                        title="Attach image, audio, or video"
+                      >
+                        <svg class="ic" viewBox="0 0 24 24">
+                          <path
+                            d="m21.44 11.05-9.19 9.19a6 6 0 0 1-8.49-8.49l9.19-9.19a4 4 0 0 1 5.66 5.66l-9.2 9.19a2 2 0 0 1-2.83-2.83l8.49-8.48"
+                          />
+                        </svg>
+                      </button>
+                      <input
+                        id="prompt-input"
+                        class="prompt-input"
+                        placeholder="Ask ARKHIM to build, edit, or debug..."
+                      />
+                      <div class="exec-status" id="exec-status">
+                        <span class="spin"></span>
+                        <span id="exec-text">RUN</span>
+                      </div>
+                      <button
+                        class="send-btn"
+                        id="btn-send"
+                        title="Send (Enter)"
+                      >
+                        <svg class="ic" viewBox="0 0 24 24">
+                          <path d="M5 12h14" />
+                          <path d="m12 5 7 7-7 7" />
+                        </svg>
+                      </button>
+                    </div>
+                  </div>
+                </div>
+              </section>
+            </main>
+          </section>
+
+          <!-- ========== VIEW 2: RUNS & SWARM EXECUTION LOG ========== -->
+          <section class="view-pane" id="view-runs">
+            <div class="dash-scroll">
+              <div class="hero-banner">
+                <div>
+                  <div class="hero-eyebrow">EXECUTION TELEMETRY</div>
+                  <h1 class="hero-title">Runs &amp; Swarm Activity.</h1>
+                  <p class="hero-desc">
+                    Every prompt and parallel subagent orb executed in this
+                    workspace — with real token spend, duration, files modified,
+                    and instant replay.
+                  </p>
+                </div>
+                <canvas class="hero-glyph" data-glyph="constellation"></canvas>
+                <button
+                  class="hero-pause-btn"
+                  title="Pause / resume animations"
+                >
+                  ||
+                </button>
+                <span class="hero-tag">CONSTELLATION · 02 / RUNS</span>
+              </div>
+
+              <div class="kpi-grid">
+                <div class="kpi-card">
+                  <div class="kpi-label">SESSION RUNS</div>
+                  <div class="kpi-val" id="kpi-total-runs">0</div>
+                  <div class="kpi-sub" id="kpi-run-sub">
+                    0 succeeded · 0 running
+                  </div>
+                </div>
+                <div class="kpi-card">
+                  <div class="kpi-label">LAST SINGLE RUN COST</div>
+                  <div class="kpi-val" id="kpi-single-cost">$0.000</div>
+                  <div class="kpi-sub" id="kpi-single-sub">
+                    Cost of most recent prompt
+                  </div>
+                </div>
+                <div class="kpi-card">
+                  <div class="kpi-label">COMBINED SESSION COST</div>
+                  <div class="kpi-val" id="kpi-session-cost">$0.000</div>
+                  <div class="kpi-sub" id="kpi-session-tokens-sub">
+                    0 total tokens across session
+                  </div>
+                </div>
+                <div class="kpi-card">
+                  <div class="kpi-label">CHECKPOINTS</div>
+                  <div class="kpi-val" id="kpi-checkpoints">0</div>
+                  <div class="kpi-sub">Instant file rollback snapshots</div>
+                </div>
+              </div>
+
+              <div class="arkhim-card" id="runs-container-card">
+                <div
+                  style="
+                    display: flex;
+                    align-items: center;
+                    justify-content: space-between;
+                    gap: 12px;
+                    flex-wrap: wrap;
+                  "
+                >
+                  <div>
+                    <div class="card-eyebrow">LIVE EXECUTION HISTORY</div>
+                    <div class="card-title" style="margin-top: 4px">
+                      Swarm &amp; Prompt Cost Breakdown
+                    </div>
+                  </div>
+                  <div
+                    style="
+                      display: flex;
+                      align-items: center;
+                      gap: 8px;
+                      flex-wrap: wrap;
+                    "
+                  >
+                    <select
+                      id="runs-filter-scope"
+                      class="field"
+                      style="width: auto; padding: 6px 10px; font-size: 11.5px"
+                    >
+                      <option value="all">All runs</option>
+                      <option value="primary">Primary only</option>
+                      <option value="subagent">Subagent orbs</option>
+                      <option value="succeeded">Succeeded</option>
+                      <option value="failed">Failed</option>
+                    </select>
+                    <select
+                      id="runs-sort-by"
+                      class="field"
+                      style="width: auto; padding: 6px 10px; font-size: 11.5px"
+                    >
+                      <option value="newest">Newest first</option>
+                      <option value="cost">Highest single-run cost</option>
+                      <option value="tokens">Most tokens</option>
+                      <option value="duration">Longest duration</option>
+                    </select>
+                    <input
+                      id="runs-search"
+                      class="field"
+                      style="width: 170px; padding: 6px 10px; font-size: 11.5px"
+                      placeholder="Filter prompts..."
+                    />
+                    <button class="btn primary sm" id="btn-runs-to-harness">
+                      + New Prompt
+                    </button>
+                  </div>
+                </div>
+                <div
+                  id="runs-empty-state"
+                  style="display: flex; flex-direction: column; gap: 14px"
+                >
+                  <div style="font-size: 13px; color: #a1a1aa">
+                    No runs executed in this session yet. Pick a starter brief
+                    below or return to the Harness to build anything live:
+                  </div>
+                  <div class="starter-grid">
+                    <button
+                      class="starter-card"
+                      data-starter="Build a sleek monochrome real-time WebGL particle field in index.html with window.__ARKHIM_PARAMS__ sliders for particle speed, density, and turbulence."
+                    >
+                      <strong>3D Particle Physics Lab</strong>
+                      <span
+                        >Interactive canvas with 60fps zero-token Tune
+                        sliders</span
+                      >
+                    </button>
+                    <button
+                      class="starter-card"
+                      data-starter="Build a dark-mode AI Telemetry & System Architecture dashboard in index.html with live animated metrics, latency charts, and interactive status cards."
+                    >
+                      <strong>System Telemetry Dashboard</strong>
+                      <span
+                        >Full responsive monochrome SaaS interface in
+                        seconds</span
+                      >
+                    </button>
+                    <button
+                      class="starter-card"
+                      data-starter="Inspect the current workspace architecture, summarize the main modules, and list the top 3 reliability improvements we should make next."
+                    >
+                      <strong>Audit Current Workspace</strong>
+                      <span
+                        >Zero-guess architectural review of this
+                        repository</span
+                      >
+                    </button>
+                  </div>
+                </div>
+                <table
+                  class="arkhim-table"
+                  id="runs-table"
+                  style="display: none"
+                >
+                  <thead>
+                    <tr>
+                      <th>Agent / Model</th>
+                      <th>Status</th>
+                      <th>Prompt</th>
+                      <th>Files &amp; Tools</th>
+                      <th>Run Cost / % Session</th>
+                      <th>Action</th>
+                    </tr>
+                  </thead>
+                  <tbody id="runs-table-body"></tbody>
+                </table>
+              </div>
+            </div>
+          </section>
+
+          <!-- ========== VIEW 3: MEMORY & SKILLS ========== -->
+          <section class="view-pane" id="view-memory">
+            <div class="dash-scroll">
+              <div class="hero-banner">
+                <div>
+                  <div class="hero-eyebrow">CONTEXT &amp; KNOWLEDGE</div>
+                  <h1 class="hero-title">Memory &amp; Skills.</h1>
+                  <p class="hero-desc">
+                    Control what your harness remembers across sessions and
+                    which architectural skill instructions are injected into
+                    every build.
+                  </p>
+                </div>
+                <canvas class="hero-glyph" data-glyph="strata"></canvas>
+                <button
+                  class="hero-pause-btn"
+                  title="Pause / resume animations"
+                >
+                  ||
+                </button>
+                <span class="hero-tag">STRATA · 03 / MEMORY</span>
+              </div>
+
+              <div
+                style="display: grid; grid-template-columns: 2fr 1fr; gap: 16px"
+              >
+                <div class="arkhim-card">
+                  <div
+                    style="
+                      display: flex;
+                      align-items: center;
+                      justify-content: space-between;
+                    "
+                  >
+                    <div>
+                      <div class="card-eyebrow">MEMORY PROVENANCE</div>
+                      <div class="card-title" style="margin-top: 4px">
+                        Session Context Graph
+                      </div>
+                    </div>
+                    <div style="display: flex; align-items: center; gap: 8px">
+                      <input
+                        id="memory-search"
+                        class="field"
+                        style="
+                          width: 190px;
+                          padding: 5px 10px;
+                          font-size: 11.5px;
+                        "
+                        placeholder="Search memory..."
+                      />
+                      <button class="btn sm danger" id="btn-clear-memory">
+                        Clear Workspace Memory
+                      </button>
+                    </div>
+                  </div>
+                  <canvas id="memory-canvas"></canvas>
+                  <div class="mem-node-inspector" id="memory-node-detail"></div>
+                  <div
+                    id="memory-records-list"
+                    style="
+                      display: flex;
+                      flex-direction: column;
+                      gap: 7px;
+                      max-height: 220px;
+                      overflow-y: auto;
+                    "
+                  ></div>
+                </div>
+
+                <div style="display: flex; flex-direction: column; gap: 14px">
+                  <div class="kpi-card">
+                    <div class="kpi-label">MEMORY STATUS</div>
+                    <div class="kpi-val" id="kpi-mem-enabled">Enabled</div>
+                    <div class="kpi-sub">Toggle anytime inside Runtime</div>
+                  </div>
+                  <div class="kpi-card">
+                    <div class="kpi-label">STORED MESSAGES</div>
+                    <div class="kpi-val" id="kpi-mem-records">0</div>
+                    <div class="kpi-sub">Persisted per workspace on disk</div>
+                  </div>
+                  <div class="kpi-card">
+                    <div class="kpi-label">DISK FOOTPRINT</div>
+                    <div class="kpi-val" id="kpi-mem-size">0 KB</div>
+                    <div class="kpi-sub">Local JSON context store</div>
+                  </div>
+                </div>
+              </div>
+
+              <div class="two-col">
+                <div class="arkhim-card">
+                  <div class="card-eyebrow">ACTIVE SKILLS</div>
+                  <div class="card-title">Architectural skill packs</div>
+                  <div class="card-desc">
+                    Enable or disable instruction packs injected automatically
+                    into the agent prompt.
+                  </div>
+                  <div
+                    id="skills-list"
+                    style="display: flex; flex-direction: column; gap: 8px"
+                  ></div>
+                </div>
+                <div class="arkhim-card">
+                  <div class="card-eyebrow">CREATE CUSTOM SKILL</div>
+                  <div class="card-title">Add your own rules (.md)</div>
+                  <div class="card-desc">
+                    Saved locally under <code>~/.arkhim-dive/skills/</code> and
+                    reusable across all projects.
+                  </div>
+                  <input
+                    id="skill-new-name"
+                    class="field"
+                    placeholder="Skill name (e.g. rust-webgl-architect)"
+                  />
+                  <textarea
+                    id="skill-new-content"
+                    class="field"
+                    rows="5"
+                    placeholder="Write clear coding standards, preferred libraries, or design guidelines..."
+                  ></textarea>
+                  <div>
+                    <button class="btn primary" id="btn-install-skill">
+                      Save &amp; Enable Skill
+                    </button>
+                  </div>
+                </div>
+              </div>
+            </div>
+          </section>
+
+          <!-- ========== VIEW 4: SHIP (GUIDED GIT, GITHUB & PACKAGES) ========== -->
+          <section class="view-pane" id="view-ship">
+            <div class="dash-scroll">
+              <div class="hero-banner">
+                <div>
+                  <div class="hero-eyebrow">SHIP &amp; DEPENDENCIES</div>
+                  <h1 class="hero-title">
+                    Publish to GitHub &amp; Install Packages.
+                  </h1>
+                  <p class="hero-desc">
+                    Simple step-by-step publishing for your active workspace —
+                    check modified files, connect GitHub, push code, or add
+                    packages with one click.
+                  </p>
+                </div>
+                <canvas class="hero-glyph" data-glyph="flow"></canvas>
+                <button
+                  class="hero-pause-btn"
+                  title="Pause / resume animations"
+                >
+                  ||
+                </button>
+                <span class="hero-tag">PIPELINE · 04 / SHIP</span>
+              </div>
+
+              <div class="kpi-grid">
+                <div class="kpi-card">
+                  <div class="kpi-label">GIT IDENTITY</div>
+                  <div
+                    class="kpi-val"
+                    id="ship-git-user"
+                    style="font-size: 18px"
+                  >
+                    —
+                  </div>
+                  <div class="kpi-sub" id="ship-git-email">
+                    Local git config
+                  </div>
+                </div>
+                <div class="kpi-card">
+                  <div class="kpi-label">GITHUB REMOTE</div>
+                  <div
+                    class="kpi-val"
+                    id="ship-remote-status"
+                    style="font-size: 18px"
+                  >
+                    Not linked
+                  </div>
+                  <div class="kpi-sub">Connect origin URL below</div>
+                </div>
+                <div class="kpi-card">
+                  <div class="kpi-label">LOCAL MCP BRIDGE</div>
+                  <div
+                    class="kpi-val"
+                    id="ship-mcp-status"
+                    style="font-size: 18px"
+                  >
+                    Active
+                  </div>
+                  <div class="kpi-sub" id="ship-mcp-url">
+                    http://127.0.0.1:4789
+                  </div>
+                </div>
+              </div>
+
+              <div class="two-col">
+                <!-- LEFT: GUIDED 3-STEP GIT & GITHUB -->
+                <div class="arkhim-card">
+                  <div
+                    style="
+                      display: flex;
+                      align-items: center;
+                      justify-content: space-between;
+                      gap: 10px;
+                    "
+                  >
+                    <div>
+                      <div class="card-eyebrow">GIT &amp; GITHUB WORKFLOW</div>
+                      <div class="card-title" style="margin-top: 4px">
+                        Save &amp; Push Workspace
+                      </div>
+                    </div>
+                    <button class="btn sm" id="btn-git-refresh">
+                      Refresh Status
+                    </button>
+                  </div>
+
+                  <!-- STEP 1: REPO STATUS -->
+                  <div class="ship-step">
+                    <div class="ship-step-head">
+                      <span class="step-num"
+                        ><span class="step-badge">1</span> Repository
+                        Status</span
+                      >
+                      <span class="pill-tag" id="git-branch-pill"
+                        >Checking...</span
+                      >
+                    </div>
+                    <div
+                      id="git-status-explain"
+                      style="font-size: 12px; color: #a1a1aa; line-height: 1.45"
+                    >
+                      Checking whether this folder is tracked by Git...
+                    </div>
+                    <div id="git-init-row" style="display: none">
+                      <button class="btn primary sm" id="btn-git-init">
+                        Initialize Git Repository (main)
+                      </button>
+                    </div>
+                  </div>
+
+                  <!-- STEP 2: GITHUB ACCOUNT & REMOTE -->
+                  <div class="ship-step">
+                    <div class="ship-step-head">
+                      <span class="step-num"
+                        ><span class="step-badge">2</span> Your GitHub Account
+                        &amp; Repo URL</span
+                      >
+                      <span class="pill-tag" id="git-remote-pill"
+                        >Not linked</span
+                      >
+                    </div>
+                    <div style="font-size: 12px; color: #a1a1aa">
+                      Set your own GitHub identity for this workspace and link
+                      or reset the remote URL.
+                    </div>
+                    <div style="display: flex; gap: 8px">
+                      <input
+                        id="git-user-name"
+                        class="field"
+                        placeholder="Your GitHub username"
+                      />
+                      <input
+                        id="git-user-email"
+                        class="field"
+                        placeholder="your@email.com"
+                      />
+                      <button class="btn" id="btn-git-save-identity">
+                        Save Account
+                      </button>
+                    </div>
+                    <div style="display: flex; gap: 8px">
+                      <input
+                        id="git-remote-input"
+                        class="field"
+                        placeholder="https://github.com/your-name/your-repo.git"
+                      />
+                      <button class="btn primary" id="btn-git-remote">
+                        Link Repo
+                      </button>
+                      <button
+                        class="btn danger"
+                        id="btn-git-unlink"
+                        title="Remove previous GitHub remote"
+                      >
+                        Reset
+                      </button>
+                    </div>
+                  </div>
+
+                  <!-- STEP 3: CHANGES + COMMIT & PUSH -->
+                  <div class="ship-step">
+                    <div class="ship-step-head">
+                      <span class="step-num"
+                        ><span class="step-badge">3</span> Review Changes &amp;
+                        Publish</span
+                      >
+                      <span class="pill-tag" id="git-changes-pill"
+                        >0 files</span
+                      >
+                    </div>
+                    <div
+                      id="git-changes-list"
+                      class="recent-list"
+                      style="max-height: 165px"
+                    ></div>
+                    <div
+                      style="
+                        display: flex;
+                        flex-direction: column;
+                        gap: 8px;
+                        margin-top: 4px;
+                      "
+                    >
+                      <input
+                        id="git-commit-msg"
+                        class="field"
+                        placeholder="Commit message (e.g. Add 3D HUD & runtime controls)"
+                      />
+                      <div style="display: flex; gap: 8px">
+                        <button
+                          class="btn primary"
+                          id="btn-git-commit"
+                          style="flex: 1"
+                        >
+                          Commit Changes
+                        </button>
+                        <button class="btn" id="btn-git-push" style="flex: 1">
+                          Push to GitHub
+                        </button>
+                      </div>
+                    </div>
+                    <pre
+                      id="git-output"
+                      style="
+                        margin: 2px 0 0;
+                        font-family: var(--mono);
+                        font-size: 11px;
+                        color: #a1a1aa;
+                        white-space: pre-wrap;
+                      "
+                    ></pre>
+                  </div>
+                </div>
+
+                <!-- RIGHT: AUTO-DETECTED PACKAGE MANAGER -->
+                <div class="arkhim-card">
+                  <div
+                    style="
+                      display: flex;
+                      align-items: center;
+                      justify-content: space-between;
+                      gap: 10px;
+                    "
+                  >
+                    <div>
+                      <div class="card-eyebrow">PACKAGE MANAGER</div>
+                      <div class="card-title" style="margin-top: 4px">
+                        Add Libraries to Project
+                      </div>
+                    </div>
+                    <span class="pill-tag" id="pkg-stack-badge"
+                      >Stack: Node.js</span
+                    >
+                  </div>
+                  <div class="card-desc">
+                    Automatically detects <code>package.json</code>,
+                    <code>Cargo.toml</code>, or Python projects and installs
+                    packages safely inside your active workspace.
+                  </div>
+
+                  <div class="ship-step">
+                    <div class="ship-step-head">
+                      <span class="step-num"
+                        ><span class="step-badge">1</span> Install by Name</span
+                      >
+                    </div>
+                    <div style="display: flex; gap: 8px">
+                      <select
+                        id="pkg-manager"
+                        class="field"
+                        style="width: 112px"
+                      >
+                        <option value="npm">npm</option>
+                        <option value="cargo">cargo</option>
+                        <option value="pip">pip</option>
+                      </select>
+                      <input
+                        id="pkg-name"
+                        class="field"
+                        placeholder="Package name (e.g. three, gsap, express)"
+                      />
+                      <button class="btn primary" id="btn-pkg-install">
+                        Install
+                      </button>
+                    </div>
+                  </div>
+
+                  <div class="ship-step">
+                    <div class="ship-step-head">
+                      <span class="step-num">
+                        <span class="step-badge">2</span> Quick-Add Popular
+                        Libraries</span
+                      >
+                    </div>
+                    <div class="quick-chips" id="pkg-quick-chips">
+                      <button
+                        class="quick-chip"
+                        data-pkg="three"
+                        data-mgr="npm"
+                      >
+                        + three (3D WebGL)
+                      </button>
+                      <button class="quick-chip" data-pkg="gsap" data-mgr="npm">
+                        + gsap (Motion)
+                      </button>
+                      <button
+                        class="quick-chip"
+                        data-pkg="tailwindcss"
+                        data-mgr="npm"
+                      >
+                        + tailwindcss
+                      </button>
+                      <button
+                        class="quick-chip"
+                        data-pkg="lucide-react"
+                        data-mgr="npm"
+                      >
+                        + lucide-react
+                      </button>
+                      <button class="quick-chip" data-pkg="vite" data-mgr="npm">
+                        + vite
+                      </button>
+                      <button
+                        class="quick-chip"
+                        data-pkg="express"
+                        data-mgr="npm"
+                      >
+                        + express
+                      </button>
+                      <button
+                        class="quick-chip"
+                        data-pkg="serde"
+                        data-mgr="cargo"
+                      >
+                        + serde (Rust)
+                      </button>
+                      <button
+                        class="quick-chip"
+                        data-pkg="fastapi"
+                        data-mgr="pip"
+                      >
+                        + fastapi (Python)
+                      </button>
+                    </div>
+                  </div>
+
+                  <div class="ship-step">
+                    <div class="ship-step-head">
+                      <span class="step-num"
+                        ><span class="step-badge">3</span> Install Output</span
+                      >
+                    </div>
+                    <pre
+                      id="pkg-output"
+                      style="
+                        margin: 0;
+                        font-family: var(--mono);
+                        font-size: 11px;
+                        color: #d4d4d8;
+                        white-space: pre-wrap;
+                        min-height: 74px;
+                        max-height: 220px;
+                        overflow-y: auto;
+                      "
+                    >
+Ready. Choose a package above or type any package name to install.</pre>
+                  </div>
+                </div>
+              </div>
+            </div>
+          </section>
+
+          <!-- ========== VIEW 5: TOOLS & POLICY ========== -->
+          <section class="view-pane" id="view-tools">
+            <div class="dash-scroll">
+              <div class="hero-banner">
+                <div>
+                  <div class="hero-eyebrow">CAPABILITIES &amp; SAFETY</div>
+                  <h1 class="hero-title">Tools &amp; Policy Gate.</h1>
+                  <p class="hero-desc">
+                    Every tool the agent can invoke inside your workspace. File
+                    deletion and sensitive shell commands are always paused by
+                    the fail-closed Policy Gate until you explicitly approve.
+                  </p>
+                </div>
+                <canvas class="hero-glyph" data-glyph="aperture"></canvas>
+                <button
+                  class="hero-pause-btn"
+                  title="Pause / resume animations"
+                >
+                  ||
+                </button>
+                <span class="hero-tag">APERTURE · 05 / TOOLS</span>
+              </div>
+
+              <div class="kpi-grid">
+                <div class="kpi-card">
+                  <div class="kpi-label">REGISTERED TOOLS</div>
+                  <div class="kpi-val" id="kpi-tools-count">11</div>
+                  <div class="kpi-sub">Active inside coding harness</div>
+                </div>
+                <div class="kpi-card">
+                  <div class="kpi-label">POLICY GATED</div>
+                  <div class="kpi-val" id="kpi-gated-count">3</div>
+                  <div class="kpi-sub">
+                    delete_file · run_command · start_server
+                  </div>
+                </div>
+                <div class="kpi-card">
+                  <div class="kpi-label">GATE INTERCEPTS</div>
+                  <div class="kpi-val" id="kpi-policy-intercepts">0</div>
+                  <div class="kpi-sub">Actions reviewed in this session</div>
+                </div>
+                <div class="kpi-card">
+                  <div class="kpi-label">AUTO-VERIFY GATE</div>
+                  <div class="kpi-val" id="kpi-verify-stat">0 ✓</div>
+                  <div class="kpi-sub" id="kpi-verify-sub">
+                    0 syntax catches · 0 auto-repaired
+                  </div>
+                </div>
+              </div>
+
+              <div class="arkhim-card">
+                <div
+                  style="
+                    display: flex;
+                    align-items: center;
+                    justify-content: space-between;
+                    gap: 12px;
+                    flex-wrap: wrap;
+                  "
+                >
+                  <div>
+                    <div class="card-eyebrow">TOOL REGISTRY</div>
+                    <div class="card-title" style="margin-top: 4px">
+                      Harness Capabilities
+                    </div>
+                  </div>
+                  <input
+                    id="tools-search"
+                    class="field"
+                    style="max-width: 260px"
+                    placeholder="Filter tools..."
+                  />
+                </div>
+                <div class="tools-grid" id="tools-catalog-grid"></div>
+              </div>
+
+              <div class="two-col">
+                <div class="arkhim-card">
+                  <div
+                    style="
+                      display: flex;
+                      align-items: center;
+                      justify-content: space-between;
+                      gap: 10px;
+                    "
+                  >
+                    <div>
+                      <div class="card-eyebrow">POLICY GATE AUDIT LOG</div>
+                      <div class="card-title">Intercepted Actions</div>
+                    </div>
+                    <span class="pill-tag" id="audit-chain-badge">
+                      SHA-256 Chain: Verified ✓
+                    </span>
+                  </div>
+                  <div
+                    id="policy-history-list"
+                    style="display: flex; flex-direction: column; gap: 8px"
+                  ></div>
+                </div>
+                <div class="arkhim-card">
+                  <div class="card-eyebrow">0-TOKEN SYNTAX GATE (P6)</div>
+                  <div class="card-title">Post-Edit Verification Log</div>
+                  <div
+                    id="verify-history-list"
+                    style="display: flex; flex-direction: column; gap: 8px"
+                  ></div>
+                </div>
+              </div>
+            </div>
+          </section>
+
+          <!-- ========== VIEW 6: RUNTIME SETTINGS (ZERO-JSON) ========== -->
+          <section class="view-pane" id="view-settings">
+            <div class="dash-scroll">
+              <div class="hero-banner">
+                <div>
+                  <div class="hero-eyebrow">RUNTIME CONTROL</div>
+                  <h1 class="hero-title">Configure your harness visually.</h1>
+                  <p class="hero-desc">
+                    Zero manual JSON editing. Every change to model, reasoning
+                    effort, step budget, temperature, or memory applies
+                    immediately to the next prompt.
+                  </p>
+                </div>
+                <canvas class="hero-glyph" data-glyph="astrolabe"></canvas>
+                <button
+                  class="hero-pause-btn"
+                  title="Pause / resume animations"
+                >
+                  ||
+                </button>
+                <span class="hero-tag">ALIGNMENT · 06 / RUNTIME</span>
+              </div>
+
+              <div class="two-col">
+                <!-- LEFT: PROVIDER CREDENTIALS -->
+                <div class="arkhim-card">
+                  <div class="card-eyebrow">PROVIDER &amp; AUTH</div>
+                  <div class="card-title">Model Provider Credentials</div>
+                  <div class="card-desc">
+                    API keys are encrypted at rest via Windows DPAPI / OS
+                    Keychain (write-only; never echoed back). Local runtimes run
+                    100% offline with zero key needed.
+                  </div>
+
+                  <div class="setting-row">
+                    <div>
+                      <div class="setting-label">Provider</div>
+                      <div class="setting-hint">
+                        Cloud OpenRouter, Ollama / LM Studio, or CLI.
+                      </div>
+                    </div>
+                    <select id="harness-backend" class="field">
+                      <option value="openrouter">
+                        OpenRouter (Bring Your Own Key)
+                      </option>
+                      <option value="arkhim">
+                        Arkhim Cloud (Light $5 · Sun $10 · Eclipse $20)
+                      </option>
+                      <option value="local">
+                        Local Models (Ollama / LM Studio)
+                      </option>
+                      <option value="claude">Claude Code CLI</option>
+                      <option value="codex">Codex CLI</option>
+                    </select>
+                  </div>
+
+                  <div class="setting-row">
+                    <div>
+                      <div class="setting-label">
+                        ARKHIM Choices (Smart Router)
+                      </div>
+                      <div class="setting-hint" id="choice-desc-hint">
+                        Auto routes Pick tweaks to Eco, coding to Balanced, and
+                        auto-escalates hard bugs to High at 0 routing tokens.
+                      </div>
+                    </div>
+                    <div class="effort-pills" id="choice-pills">
+                      <button class="effort-pill active" data-choice="auto">
+                        Auto
+                      </button>
+                      <button class="effort-pill" data-choice="eco">Eco</button>
+                      <button class="effort-pill" data-choice="balanced">
+                        Balanced
+                      </button>
+                      <button class="effort-pill" data-choice="high">
+                        High
+                      </button>
+                      <button class="effort-pill" data-choice="custom">
+                        Custom
+                      </button>
+                    </div>
+                  </div>
+
+                  <div class="setting-row">
+                    <div>
+                      <div class="setting-label">Max Spend Cap per Run ($)</div>
+                      <div class="setting-hint">
+                        Stops runaway loops automatically to protect your
+                        balance ($0.05 – $25.00).
+                      </div>
+                    </div>
+                    <input
+                      id="set-max-spend"
+                      type="number"
+                      min="0.05"
+                      max="25"
+                      step="0.05"
+                      value="0.30"
+                      class="field"
+                    />
+                  </div>
+
+                  <div class="setting-row" id="api-key-row">
+                    <div>
+                      <div class="setting-label">API key</div>
+                      <div class="setting-hint" id="key-status-label">
+                        Write-only. Encrypted at rest.
+                      </div>
+                    </div>
+                    <input
+                      id="openrouter-key"
+                      class="field"
+                      type="password"
+                      placeholder="sk-or-v1-..."
+                    />
+                  </div>
+
+                  <div class="setting-row" id="local-url-wrap">
+                    <div>
+                      <div class="setting-label">Local Base URL</div>
+                      <div class="setting-hint">
+                        OpenAI-compatible endpoint (Ollama / LM Studio).
+                      </div>
+                    </div>
+                    <div style="display: flex; gap: 8px">
+                      <input
+                        id="local-base-url"
+                        class="field"
+                        value="http://127.0.0.1:11434/v1"
+                      />
+                      <button class="btn sm" id="btn-detect-local">
+                        Scan Local
+                      </button>
+                    </div>
+                  </div>
+                  <div
+                    id="local-models-list"
+                    class="recent-list"
+                    style="max-height: 110px"
+                  ></div>
+
+                  <div
+                    id="key-test-feedback"
+                    style="
+                      font-family: var(--mono);
+                      font-size: 11.5px;
+                      color: #a1a1aa;
+                      min-height: 16px;
+                    "
+                  ></div>
+
+                  <div style="display: flex; gap: 8px; flex-wrap: wrap">
+                    <button class="btn" id="btn-remove-key">Remove key</button>
+                    <button class="btn" id="btn-test-key">
+                      Test connection
+                    </button>
+                    <button class="btn primary" id="btn-save-key">
+                      Save key
+                    </button>
+                  </div>
+                </div>
+
+                <!-- RIGHT: HARNESS ENGINE PARAMETERS -->
+                <div class="arkhim-card">
+                  <div class="card-eyebrow">ENGINE PARAMETERS</div>
+                  <div class="card-title">Reasoning, Steps &amp; Memory</div>
+
+                  <div class="setting-row">
+                    <div>
+                      <div class="setting-label">Active Model</div>
+                      <div class="setting-hint">
+                        Pick a preset or type any OpenRouter / local model ID.
+                      </div>
+                    </div>
+                    <input
+                      id="harness-model"
+                      class="field"
+                      list="model-presets"
+                      value="google/gemini-2.5-flash"
+                    />
+                    <datalist id="model-presets">
+                      <option value="google/gemini-2.5-flash"></option>
+                      <option
+                        value="deepseek/deepseek-v4.1-flash-1214"
+                      ></option>
+                      <option value="anthropic/claude-sonnet-4"></option>
+                      <option value="openai/gpt-4.1"></option>
+                      <option value="qwen2.5-coder:14b"></option>
+                    </datalist>
+                  </div>
+
+                  <div class="setting-row">
+                    <div>
+                      <div class="setting-label">Reasoning effort</div>
+                      <div class="setting-hint">
+                        Thinking depth (auto-falls back if model doesn't support
+                        it).
+                      </div>
+                    </div>
+                    <div class="effort-pills" id="effort-pills">
+                      <button class="effort-pill" data-effort="off">Off</button>
+                      <button class="effort-pill" data-effort="low">Low</button>
+                      <button class="effort-pill active" data-effort="medium">
+                        Medium
+                      </button>
+                      <button class="effort-pill" data-effort="high">
+                        High
+                      </button>
+                    </div>
+                  </div>
+
+                  <div class="setting-row">
+                    <div>
+                      <div class="setting-label">Max harness steps</div>
+                      <div class="setting-hint">
+                        Autonomous tool-calling turns allowed per prompt (4–30).
+                      </div>
+                    </div>
+                    <div style="display: flex; align-items: center; gap: 12px">
+                      <input
+                        id="set-max-turns"
+                        type="range"
+                        min="4"
+                        max="30"
+                        step="1"
+                        value="14"
+                        class="tuner-range"
+                      />
+                      <span
+                        id="val-max-turns"
+                        style="
+                          font-family: var(--mono);
+                          font-size: 13px;
+                          width: 28px;
+                          text-align: right;
+                        "
+                        >14</span
+                      >
+                    </div>
+                  </div>
+
+                  <div class="setting-row">
+                    <div>
+                      <div class="setting-label">Temperature</div>
+                      <div class="setting-hint">
+                        0.0 = deterministic engineering · 1.0+ = creative
+                        exploration.
+                      </div>
+                    </div>
+                    <input
+                      id="set-temperature"
+                      type="number"
+                      min="0"
+                      max="2"
+                      step="0.1"
+                      value="0.7"
+                      class="field"
+                    />
+                  </div>
+
+                  <div class="setting-row">
+                    <div>
+                      <div class="setting-label">Maximum tokens</div>
+                      <div class="setting-hint">
+                        Max response tokens per turn (1024–64000).
+                      </div>
+                    </div>
+                    <input
+                      id="set-max-tokens"
+                      type="number"
+                      min="1024"
+                      max="64000"
+                      step="1024"
+                      value="16000"
+                      class="field"
+                    />
+                  </div>
+
+                  <div class="setting-row">
+                    <div>
+                      <div class="setting-label">Swarm parallelism</div>
+                      <div class="setting-hint">
+                        Max concurrent specialist orbs (1–6).
+                      </div>
+                    </div>
+                    <input
+                      id="set-concurrency"
+                      type="number"
+                      min="1"
+                      max="6"
+                      step="1"
+                      value="3"
+                      class="field"
+                    />
+                  </div>
+
+                  <div class="setting-row">
+                    <div>
+                      <div class="setting-label">Deterministic Auto-Verify</div>
+                      <div class="setting-hint">
+                        Check JS/JSON/HTML/CSS syntax after every edit and
+                        auto-repair before viewport reload.
+                      </div>
+                    </div>
+                    <input
+                      id="set-auto-verify"
+                      type="checkbox"
+                      class="arkhim-checkbox"
+                      checked
+                    />
+                  </div>
+
+                  <div class="setting-row">
+                    <div>
+                      <div class="setting-label">Persistent memory</div>
+                      <div class="setting-hint">
+                        Automatically remember project chat history across
+                        restarts.
+                      </div>
+                    </div>
+                    <input
+                      id="set-memory-enabled"
+                      type="checkbox"
+                      class="arkhim-checkbox"
+                      checked
+                    />
+                  </div>
+
+                  <div class="setting-row">
+                    <div>
+                      <div class="setting-label">Audio SFX</div>
+                      <div class="setting-hint">
+                        Subtle acoustic feedback on orb &amp; build milestones.
+                      </div>
+                    </div>
+                    <input
+                      id="set-sfx-enabled"
+                      type="checkbox"
+                      class="arkhim-checkbox"
+                      checked
+                    />
+                  </div>
+
+                  <div class="setting-row">
+                    <div>
+                      <div class="setting-label">Docker Shell Sandbox</div>
+                      <div class="setting-hint">
+                        Fail-closed container isolation for run_command
+                        (--cap-drop=ALL, 512 MB RAM, 1 CPU).
+                      </div>
+                    </div>
+                    <input
+                      id="set-docker-sandbox"
+                      type="checkbox"
+                      class="arkhim-checkbox"
+                    />
+                  </div>
+
+                  <div class="setting-row">
+                    <div>
+                      <div class="setting-label">Sandbox Container Image</div>
+                      <div class="setting-hint">
+                        Docker image used when Docker Shell Sandbox is active.
+                      </div>
+                    </div>
+                    <input
+                      id="set-docker-image"
+                      class="field"
+                      value="node:22-alpine"
+                      placeholder="node:22-alpine"
+                    />
+                  </div>
+
+                  <div class="setting-row">
+                    <div>
+                      <div class="setting-label">Air-Gap Container Network</div>
+                      <div class="setting-hint">
+                        Pass --network=none so sandboxed shell commands cannot
+                        access the internet.
+                      </div>
+                    </div>
+                    <input
+                      id="set-docker-net-none"
+                      type="checkbox"
+                      class="arkhim-checkbox"
+                      checked
+                    />
+                  </div>
+
+                  <div
+                    style="
+                      display: flex;
+                      align-items: center;
+                      justify-content: space-between;
+                      gap: 10px;
+                      padding-top: 4px;
+                    "
+                  >
+                    <span class="pill-tag" id="docker-status-pill">
+                      Docker: Not Checked
+                    </span>
+                    <button class="btn sm" id="btn-check-docker">
+                      Check Docker Engine
+                    </button>
+                  </div>
+                </div>
+              </div>
+
+              <div class="two-col">
+                <div class="arkhim-card">
+                  <div
+                    style="
+                      display: flex;
+                      align-items: center;
+                      justify-content: space-between;
+                      gap: 12px;
+                      flex-wrap: wrap;
+                    "
+                  >
+                    <div>
+                      <div class="card-eyebrow">DESKTOP AUTO-UPDATES</div>
+                      <div class="card-title" style="margin-top: 4px">
+                        ARKHIM Release Channel
+                      </div>
+                    </div>
+                    <span class="pill-tag" id="updater-status-pill">
+                      v0.1.0
+                    </span>
+                  </div>
+                  <div class="card-desc" id="updater-detail">
+                    Powered by electron-updater + GitHub Releases. Updates are
+                    never installed silently mid-session.
+                  </div>
+                  <div style="display: flex; gap: 8px; flex-wrap: wrap">
+                    <button class="btn primary" id="btn-check-updates">
+                      Check for Updates
+                    </button>
+                    <button
+                      class="btn"
+                      id="btn-download-update"
+                      style="display: none"
+                    >
+                      Download Update
+                    </button>
+                    <button
+                      class="btn allow"
+                      id="btn-install-update"
+                      style="display: none"
+                    >
+                      Restart &amp; Install
+                    </button>
+                  </div>
+                </div>
+
+                <div class="arkhim-card">
+                  <div
+                    style="
+                      display: flex;
+                      align-items: center;
+                      justify-content: space-between;
+                      gap: 12px;
+                      flex-wrap: wrap;
+                    "
+                  >
+                    <div>
+                      <div class="card-eyebrow">
+                        OBSERVABILITY &amp; RECOVERY
+                      </div>
+                      <div class="card-title" style="margin-top: 4px">
+                        Diagnostics &amp; Crash Logs
+                      </div>
+                      <div class="card-desc">
+                        Zero-secret runtime bundle: Electron/Node versions,
+                        verification metrics, SHA-256 audit chain integrity, and
+                        recent structured logs (API keys automatically
+                        redacted).
+                      </div>
+                    </div>
+                    <button class="btn primary" id="btn-export-diag">
+                      Export &amp; Copy Diagnostics
+                    </button>
+                  </div>
+                  <pre
+                    class="diag-pre"
+                    id="diag-output"
+                    style="display: none"
+                  ></pre>
+                </div>
+              </div>
+            </div>
+          </section>
+        </div>
+      </div>
+    </div>
+
+    <!-- ================= PROJECTS POPOVER ================= -->
+    <div class="popover" id="projects-popover">
+      <div class="pop-title">Create New Project</div>
+      <div style="display: flex; gap: 8px">
+        <input
+          id="new-proj-name"
+          class="field"
+          placeholder="e.g. solar-engine-3d"
+        />
+        <button class="btn primary" id="btn-create-proj">Create</button>
+      </div>
+      <div style="display: flex; gap: 6px; align-items: center">
+        <input
+          id="new-proj-base"
+          class="field"
+          style="font-size: 10.5px; padding: 6px 9px; color: #a1a1aa"
+          readonly
+          title="Parent folder where new projects are saved"
+        />
+        <button
+          class="btn sm"
+          id="btn-choose-proj-dir"
+          title="Change save location"
+        >
+          Folder...
+        </button>
+      </div>
+      <div
+        id="new-proj-preview-path"
+        style="
+          font-family: var(--mono);
+          font-size: 10px;
+          color: #71717a;
+          overflow: hidden;
+          text-overflow: ellipsis;
+          white-space: nowrap;
+        "
+      ></div>
+      <button class="btn" id="btn-open-folder">Open Existing Folder...</button>
+      <div class="pop-title">30s Showcase Demos</div>
+      <div class="recent-list" id="demo-list"></div>
+      <div class="pop-title">Recent Projects</div>
+      <div class="recent-list" id="recent-list"></div>
+    </div>
+
+    <!-- ================= FLOATING POLICY GATE BANNER ================= -->
+    <div class="gate-box policy-banner" id="policy-banner">
+      <div
+        style="
+          display: flex;
+          align-items: center;
+          justify-content: space-between;
+        "
+      >
+        <span
+          style="
+            font-family: var(--mono);
+            font-size: 11px;
+            font-weight: 700;
+            letter-spacing: 0.8px;
+            color: #ffffff;
+          "
+        >
+          PERMISSION CHECK · ACTION PAUSED
+        </span>
+        <button
+          class="btn sm"
+          id="btn-dismiss-gate-banner"
+          style="padding: 2px 7px"
+        >
+          Details
+        </button>
+      </div>
+      <div
+        id="policy-banner-why"
+        style="font-size: 12px; color: #d4d4d8; line-height: 1.5"
+      ></div>
+      <div class="gate-cmd" id="policy-banner-cmd"></div>
+      <div style="display: flex; gap: 8px">
+        <button class="btn" id="banner-gate-block" style="flex: 1">
+          Block (Safe)
+        </button>
+        <button class="btn allow" id="banner-gate-allow" style="flex: 1">
+          Allow Once
+        </button>
+      </div>
+    </div>
+
+    <!-- ================= MONOCHROME INSPECTOR DRAWER ================= -->
+    <aside class="drawer" id="inspector-drawer">
+      <div class="drawer-head">
+        <div style="min-width: 0">
+          <div
+            id="drawer-title"
+            style="
+              font-family: var(--mono);
+              font-size: 13px;
+              font-weight: 600;
+              color: #ffffff;
+              overflow: hidden;
+              text-overflow: ellipsis;
+              white-space: nowrap;
+            "
+          >
+            Node
+          </div>
+          <div
+            id="drawer-sub"
+            style="
+              font-family: var(--mono);
+              font-size: 10.5px;
+              color: var(--muted);
+            "
+          >
+            PLATFORM
+          </div>
+        </div>
+        <div style="display: flex; gap: 6px; flex-shrink: 0">
+          <button class="btn sm" id="btn-widen-drawer">Widen</button>
+          <button class="btn sm" id="btn-close-drawer">✕</button>
+        </div>
+      </div>
+      <div class="drawer-body" id="drawer-body"></div>
+    </aside>
+
+    <!-- ================= LIVE TOAST ================= -->
+    <div class="arkhim-toast" id="arkhim-toast">Saved to runtime</div>
+
+    <script src="./sfx.js"></script>
+    <script src="./ui-helpers.js"></script>
+    <script src="./vendor/codemirror/codemirror.js"></script>
+    <script src="./vendor/codemirror/javascript.js"></script>
+    <script src="./vendor/codemirror/xml.js"></script>
+    <script src="./vendor/codemirror/css.js"></script>
+    <script src="./vendor/codemirror/htmlmixed.js"></script>
+    <script src="./vendor/codemirror/python.js"></script>
+    <script src="./vendor/codemirror/markdown.js"></script>
+    <script src="./vendor/codemirror/simple.js"></script>
+    <script src="./vendor/codemirror/rust.js"></script>
+    <script src="./vendor/codemirror/matchbrackets.js"></script>
+    <script src="./vendor/codemirror/closebrackets.js"></script>
+    <script src="./vendor/codemirror/active-line.js"></script>
+    <script src="./vendor/codemirror/dialog.js"></script>
+    <script src="./vendor/codemirror/searchcursor.js"></script>
+    <script src="./vendor/codemirror/search.js"></script>
+    <script src="./inspector-view.js"></script>
+    <script src="./dashboard-views.js"></script>
+    <script src="./landscape.js"></script>
+    <script src="./arkhim-glyphs.js"></script>
+    <script src="./isometric-map.js"></script>
+    <script src="./behavior-map.js"></script>
+    <script src="./mission.js"></script>
+    <script src="./p0-workbench.js"></script>
+  </body>
+</html>

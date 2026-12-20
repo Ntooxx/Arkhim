@@ -1,0 +1,1947 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>ARKHIM — Stop reading code you didn't write.</title>
+    <link rel="preconnect" href="https://fonts.googleapis.com" />
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+    <link
+      href="https://fonts.googleapis.com/css2?family=Geist+Mono:wght@400;500;600&family=Geist:wght@200;300;400;500;600;700&display=swap"
+      rel="stylesheet"
+    />
+    <meta
+      name="description"
+      content="Stop reading code you didn't write. Arkhim is the visual IDE where you see your app as a living system, click anything to change it, and steer AI like an architect — not a typist."
+    />
+    <meta property="og:type" content="website" />
+    <meta
+      property="og:title"
+      content="ARKHIM — Stop reading code you didn't write."
+    />
+    <meta
+      property="og:description"
+      content="The visual IDE where you see your app as a living system, click anything to change it, and steer AI like an architect — not a typist."
+    />
+    <meta property="og:image" content="./screenshots/02-spatial-deck.png" />
+    <meta name="twitter:card" content="summary_large_image" />
+    <meta
+      name="twitter:title"
+      content="ARKHIM — Stop reading code you didn't write."
+    />
+    <meta
+      name="twitter:description"
+      content="A spatial IDE where you see, click, and steer AI software visually. Starting at $5/mo or free with BYOK & local models."
+    />
+    <style>
+      /* =====================================================================
+         ARKHIM 2027 — CINEMATIC PARALLAX · PROCEDURAL ASCII · ZERO SVGs
+         ===================================================================== */
+      :root {
+        --bg: #000000;
+        --elev: #050507;
+        --surface: #09090d;
+        --line: rgba(255, 255, 255, 0.09);
+        --line-md: rgba(255, 255, 255, 0.18);
+        --line-hi: rgba(255, 255, 255, 0.38);
+        --ink: #ffffff;
+        --ink-2: #e4e4e7;
+        --muted: #8b91a0;
+        --dim: #525766;
+        --mono: "Geist Mono", ui-monospace, SFMono-Regular, Menlo, monospace;
+        --sans: "Geist", -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif;
+        --ease: cubic-bezier(0.16, 1, 0.3, 1);
+      }
+
+      *,
+      *::before,
+      *::after {
+        box-sizing: border-box;
+      }
+
+      html {
+        background: var(--bg);
+        color: var(--ink);
+        font-family: var(--sans);
+        scroll-behavior: smooth;
+        -webkit-font-smoothing: antialiased;
+      }
+
+      body {
+        margin: 0;
+        background: var(--bg);
+        color: var(--ink);
+        overflow-x: hidden;
+      }
+
+      ::selection {
+        background: #fff;
+        color: #000;
+      }
+
+      a {
+        color: inherit;
+        text-decoration: none;
+      }
+      button,
+      input {
+        font-family: inherit;
+      }
+
+      /* Top Scroll Progress Hairline */
+      #scroll-progress {
+        position: fixed;
+        top: 0;
+        left: 0;
+        right: 0;
+        height: 2px;
+        background: linear-gradient(90deg, rgba(255, 255, 255, 0.12), #ffffff);
+        transform-origin: 0 50%;
+        transform: scaleX(0);
+        z-index: 300;
+        pointer-events: none;
+      }
+
+      /* Ambient Cursor Spotlight */
+      #cursor-aura {
+        position: fixed;
+        top: 0;
+        left: 0;
+        width: 520px;
+        height: 520px;
+        margin: -260px 0 0 -260px;
+        border-radius: 50%;
+        background: radial-gradient(
+          circle,
+          rgba(255, 255, 255, 0.065) 0%,
+          rgba(255, 255, 255, 0) 65%
+        );
+        pointer-events: none;
+        z-index: 1;
+        will-change: transform;
+        opacity: 0;
+        transition: opacity 0.4s var(--ease);
+      }
+      @media (pointer: fine) {
+        #cursor-aura.on {
+          opacity: 1;
+        }
+      }
+
+      /* ================= FLOATING PILL NAV ================= */
+      .nav-shell {
+        position: fixed;
+        top: 18px;
+        left: 0;
+        right: 0;
+        z-index: 200;
+        display: flex;
+        justify-content: center;
+        padding: 0 20px;
+        pointer-events: none;
+      }
+      .nav {
+        pointer-events: auto;
+        display: flex;
+        align-items: center;
+        gap: 24px;
+        height: 48px;
+        padding: 0 8px 0 20px;
+        border-radius: 999px;
+        background: rgba(5, 5, 8, 0.72);
+        border: 1px solid var(--line-md);
+        backdrop-filter: blur(22px) saturate(150%);
+        -webkit-backdrop-filter: blur(22px) saturate(150%);
+        box-shadow: 0 18px 50px rgba(0, 0, 0, 0.7);
+      }
+      .nav-brand {
+        font-family: var(--mono);
+        font-size: 11px;
+        font-weight: 600;
+        letter-spacing: 0.3em;
+        color: #fff;
+        display: flex;
+        align-items: center;
+        gap: 10px;
+      }
+      .nav-brand::before {
+        content: "";
+        width: 7px;
+        height: 7px;
+        border-radius: 50%;
+        background: #fff;
+        box-shadow: 0 0 14px #fff;
+      }
+      .nav-links {
+        display: flex;
+        gap: 20px;
+        font-size: 12.5px;
+        color: var(--muted);
+      }
+      .nav-links a:hover {
+        color: #fff;
+      }
+      .nav-cta {
+        display: inline-flex;
+        align-items: center;
+        gap: 6px;
+        height: 34px;
+        padding: 0 16px;
+        border-radius: 999px;
+        background: #fff;
+        color: #000;
+        font-size: 12px;
+        font-weight: 600;
+        transition:
+          transform 0.25s var(--ease),
+          box-shadow 0.25s var(--ease);
+      }
+      .nav-cta:hover {
+        transform: translateY(-1px);
+        box-shadow: 0 0 28px rgba(255, 255, 255, 0.45);
+      }
+
+      /* ================= 1. SCROLL-DRIVEN WEBGL2 ECLIPSE HERO ================= */
+      .hero-track {
+        position: relative;
+        height: 175vh;
+        background: #000;
+      }
+      .hero-sticky {
+        position: sticky;
+        top: 0;
+        height: 100vh;
+        overflow: hidden;
+        display: flex;
+        flex-direction: column;
+        justify-content: space-between;
+        align-items: center;
+        padding: 104px 24px 36px;
+      }
+
+      #gl {
+        position: absolute;
+        inset: 0;
+        width: 100%;
+        height: 100%;
+        display: block;
+        z-index: 0;
+      }
+
+      .hero-vignette {
+        position: absolute;
+        inset: 0;
+        z-index: 1;
+        pointer-events: none;
+        background: linear-gradient(
+          180deg,
+          rgba(0, 0, 0, 0.5) 0%,
+          rgba(0, 0, 0, 0) 24%,
+          rgba(0, 0, 0, 0) 64%,
+          rgba(0, 0, 0, 0.96) 100%
+        );
+      }
+
+      .hero-pill {
+        position: relative;
+        z-index: 3;
+        font-family: var(--mono);
+        font-size: 11px;
+        letter-spacing: 0.12em;
+        text-transform: uppercase;
+        padding: 6px 14px;
+        border-radius: 999px;
+        border: 1px solid rgba(255, 255, 255, 0.16);
+        background: rgba(0, 0, 0, 0.48);
+        backdrop-filter: blur(12px);
+        color: var(--ink-2);
+      }
+
+      .hero-center {
+        position: relative;
+        z-index: 3;
+        text-align: center;
+        max-width: 980px;
+        margin: auto 0;
+        will-change: transform, opacity;
+      }
+
+      .wordmark {
+        font-size: clamp(3rem, 8.5vw, 7.2rem);
+        font-weight: 200;
+        letter-spacing: 0.44em;
+        text-indent: 0.44em;
+        margin: 0 0 14px;
+        line-height: 1;
+        color: #fff;
+        text-shadow: 0 0 70px rgba(255, 255, 255, 0.3);
+        display: flex;
+        justify-content: center;
+      }
+      .wordmark span {
+        display: inline-block;
+        opacity: 0;
+        filter: blur(14px);
+        transform: translateY(24px);
+        animation: charIn 1s var(--ease) forwards;
+      }
+      .wordmark span:nth-child(1) { animation-delay: 0.08s; }
+      .wordmark span:nth-child(2) { animation-delay: 0.15s; }
+      .wordmark span:nth-child(3) { animation-delay: 0.22s; }
+      .wordmark span:nth-child(4) { animation-delay: 0.29s; }
+      .wordmark span:nth-child(5) { animation-delay: 0.36s; }
+      .wordmark span:nth-child(6) { animation-delay: 0.43s; }
+      @keyframes charIn {
+        to {
+          opacity: 1;
+          filter: blur(0);
+          transform: translateY(0);
+        }
+      }
+
+      .hero-headline {
+        margin: 0 auto 18px;
+        font-size: clamp(2rem, 4.8vw, 4rem);
+        font-weight: 500;
+        letter-spacing: -0.045em;
+        line-height: 1.02;
+        max-width: 840px;
+        background: linear-gradient(180deg, #fff 0%, rgba(255, 255, 255, 0.72) 100%);
+        -webkit-background-clip: text;
+        background-clip: text;
+        color: transparent;
+      }
+
+      .hero-sub {
+        margin: 0 auto;
+        max-width: 600px;
+        font-size: clamp(1rem, 1.35vw, 1.16rem);
+        line-height: 1.6;
+        color: rgba(235, 238, 245, 0.8);
+      }
+
+      .hero-bottom {
+        position: relative;
+        z-index: 3;
+        display: flex;
+        flex-direction: column;
+        align-items: center;
+        gap: 16px;
+        will-change: transform, opacity;
+      }
+
+      .cta-row {
+        display: flex;
+        flex-wrap: wrap;
+        justify-content: center;
+        gap: 12px;
+      }
+
+      .btn {
+        display: inline-flex;
+        align-items: center;
+        justify-content: center;
+        gap: 10px;
+        height: 48px;
+        padding: 0 26px;
+        border-radius: 999px;
+        font-size: 13.5px;
+        font-weight: 500;
+        cursor: pointer;
+        border: 1px solid transparent;
+        transition:
+          transform 0.25s var(--ease),
+          box-shadow 0.25s var(--ease),
+          background 0.25s var(--ease),
+          border-color 0.25s var(--ease);
+        will-change: transform;
+      }
+      .btn-primary {
+        background: #fff;
+        color: #000;
+        font-weight: 600;
+      }
+      .btn-primary:hover {
+        box-shadow: 0 0 42px rgba(255, 255, 255, 0.45);
+      }
+      .btn-ghost {
+        background: rgba(8, 8, 12, 0.62);
+        color: #fff;
+        border-color: rgba(255, 255, 255, 0.22);
+        backdrop-filter: blur(14px);
+      }
+      .btn-ghost:hover {
+        background: rgba(22, 22, 30, 0.85);
+        border-color: rgba(255, 255, 255, 0.5);
+      }
+
+      .scroll-cue {
+        font-family: var(--mono);
+        font-size: 10.5px;
+        letter-spacing: 0.2em;
+        text-transform: uppercase;
+        color: rgba(255, 255, 255, 0.5);
+      }
+
+      /* ================= 2. STICKY 3D DEPTH DIVE STAGE (TRUE PARALLAX) ================= */
+      .dive-track {
+        position: relative;
+        height: 230vh;
+        background: #000;
+        z-index: 2;
+      }
+      .dive-sticky {
+        position: sticky;
+        top: 0;
+        height: 100vh;
+        display: flex;
+        flex-direction: column;
+        justify-content: center;
+        align-items: center;
+        padding: 72px 24px 32px;
+        overflow: hidden;
+      }
+      .dive-header {
+        text-align: center;
+        margin-bottom: 24px;
+        will-change: transform, opacity;
+      }
+      .dive-eyebrow {
+        font-family: var(--mono);
+        font-size: 11px;
+        letter-spacing: 0.2em;
+        text-transform: uppercase;
+        color: var(--muted);
+        margin-bottom: 10px;
+      }
+      .dive-title {
+        margin: 0;
+        font-size: clamp(1.8rem, 4vw, 3.4rem);
+        font-weight: 500;
+        letter-spacing: -0.04em;
+        line-height: 1.05;
+      }
+
+      .dive-stage {
+        position: relative;
+        width: min(1140px, 94vw);
+        perspective: 1400px;
+      }
+      .dive-window {
+        position: relative;
+        border-radius: 20px;
+        overflow: hidden;
+        border: 1px solid rgba(255, 255, 255, 0.22);
+        background: #050507;
+        box-shadow:
+          0 50px 140px rgba(0, 0, 0, 0.92),
+          0 0 90px rgba(255, 255, 255, 0.07);
+        transform-origin: 50% 50%;
+        will-change: transform;
+      }
+      .dive-window img {
+        width: 100%;
+        height: auto;
+        display: block;
+      }
+
+      /* Floating Parallax ASCII HUD Chips around the 3D Deck */
+      .hud-chip {
+        position: absolute;
+        z-index: 5;
+        padding: 12px 16px;
+        border-radius: 12px;
+        background: rgba(6, 6, 10, 0.86);
+        border: 1px solid rgba(255, 255, 255, 0.2);
+        backdrop-filter: blur(16px);
+        font-family: var(--mono);
+        font-size: 11px;
+        line-height: 1.5;
+        color: var(--ink-2);
+        box-shadow: 0 24px 60px rgba(0, 0, 0, 0.8);
+        pointer-events: none;
+        will-change: transform;
+      }
+      .hud-chip strong {
+        display: block;
+        color: #fff;
+        font-size: 10px;
+        letter-spacing: 0.14em;
+        text-transform: uppercase;
+        margin-bottom: 4px;
+      }
+      .hud-left {
+        left: -26px;
+        top: 18%;
+      }
+      .hud-right {
+        right: -26px;
+        bottom: 16%;
+      }
+
+      /* ================= SHARED SECTIONS ================= */
+      .section {
+        position: relative;
+        z-index: 2;
+        max-width: 1240px;
+        margin: 0 auto;
+        padding: 124px 24px;
+      }
+      .divider {
+        width: 100%;
+        max-width: 1240px;
+        height: 1px;
+        margin: 0 auto;
+        background: linear-gradient(90deg, transparent, rgba(255, 255, 255, 0.16), transparent);
+      }
+      .eyebrow {
+        font-family: var(--mono);
+        font-size: 11px;
+        letter-spacing: 0.18em;
+        text-transform: uppercase;
+        color: var(--muted);
+        margin-bottom: 16px;
+      }
+      .eyebrow::before {
+        content: "[ ";
+        color: var(--dim);
+      }
+      .eyebrow::after {
+        content: " ]";
+        color: var(--dim);
+      }
+      .h2 {
+        margin: 0 0 18px;
+        font-size: clamp(2.1rem, 4.4vw, 3.8rem);
+        font-weight: 500;
+        letter-spacing: -0.045em;
+        line-height: 1.03;
+      }
+      .lead {
+        margin: 0;
+        font-size: clamp(1rem, 1.3vw, 1.15rem);
+        line-height: 1.62;
+        color: var(--muted);
+        max-width: 640px;
+      }
+
+      /* Spotlight Border Card */
+      .spot {
+        position: relative;
+        border-radius: 20px;
+        background: var(--surface);
+        border: 1px solid var(--line);
+        overflow: hidden;
+        transition: border-color 0.3s var(--ease);
+      }
+      .spot::before {
+        content: "";
+        position: absolute;
+        inset: 0;
+        pointer-events: none;
+        background: radial-gradient(
+          540px circle at var(--mx, 50%) var(--my, 50%),
+          rgba(255, 255, 255, 0.1),
+          transparent 44%
+        );
+        opacity: 0;
+        transition: opacity 0.3s var(--ease);
+      }
+      .spot:hover::before {
+        opacity: 1;
+      }
+      .spot:hover {
+        border-color: var(--line-hi);
+      }
+      .spot > * {
+        position: relative;
+        z-index: 1;
+      }
+
+      /* ================= 3. LIVE PROCEDURAL ASCII ENGINE (ZERO SVGs) ================= */
+      .ascii-showcase {
+        margin-top: 44px;
+        display: grid;
+        grid-template-columns: 1.1fr 0.9fr;
+        gap: 20px;
+      }
+      .ascii-panel {
+        display: flex;
+        flex-direction: column;
+        min-height: 460px;
+      }
+      .panel-bar {
+        display: flex;
+        justify-content: space-between;
+        align-items: center;
+        padding: 14px 20px;
+        border-bottom: 1px solid var(--line);
+        font-family: var(--mono);
+        font-size: 11px;
+        letter-spacing: 0.1em;
+        text-transform: uppercase;
+        color: var(--muted);
+      }
+      .panel-tag {
+        color: #fff;
+        padding: 3px 9px;
+        border: 1px solid var(--line-md);
+        border-radius: 999px;
+        font-size: 10px;
+      }
+      #ascii-stage {
+        margin: 0;
+        flex: 1;
+        padding: 16px;
+        background: #020204;
+        font-family: var(--mono);
+        font-size: clamp(7.5px, 0.95vw, 11.5px);
+        line-height: 1.08;
+        letter-spacing: 0.06em;
+        color: #d8dce8;
+        display: flex;
+        align-items: center;
+        justify-content: center;
+        overflow: hidden;
+        user-select: none;
+        cursor: crosshair;
+      }
+
+      /* Live 60 FPS Tuner Card */
+      .tuner-canvas-wrap {
+        position: relative;
+        height: 240px;
+        background: #020204;
+      }
+      .tuner-canvas-wrap canvas {
+        width: 100%;
+        height: 100%;
+        display: block;
+      }
+      .tuner-controls {
+        padding: 18px 20px 20px;
+        border-top: 1px solid var(--line);
+        background: var(--elev);
+        display: grid;
+        gap: 12px;
+      }
+      .slider-row {
+        display: grid;
+        grid-template-columns: 88px 1fr 44px;
+        align-items: center;
+        gap: 12px;
+        font-family: var(--mono);
+        font-size: 11px;
+        color: var(--muted);
+      }
+      .slider-row output {
+        text-align: right;
+        color: #fff;
+      }
+      input[type="range"].ark-slider {
+        -webkit-appearance: none;
+        appearance: none;
+        width: 100%;
+        height: 2px;
+        background: rgba(255, 255, 255, 0.2);
+        outline: none;
+        cursor: pointer;
+      }
+      input[type="range"].ark-slider::-webkit-slider-thumb {
+        -webkit-appearance: none;
+        appearance: none;
+        width: 13px;
+        height: 13px;
+        border-radius: 50%;
+        background: #fff;
+        box-shadow: 0 0 14px rgba(255, 255, 255, 0.8);
+      }
+      .tuner-diff {
+        padding: 10px 12px;
+        border-radius: 10px;
+        background: #020204;
+        border: 1px solid var(--line);
+        font-family: var(--mono);
+        font-size: 11px;
+        color: var(--muted);
+        overflow-x: auto;
+        white-space: nowrap;
+      }
+      .tuner-diff b {
+        color: #fff;
+        font-weight: 500;
+      }
+
+      /* ================= 4. SCREENSHOT CINEMA GALLERY ================= */
+      .sc-tabs {
+        display: flex;
+        flex-wrap: wrap;
+        gap: 8px;
+        margin: 38px 0 22px;
+      }
+      .sc-tab {
+        height: 36px;
+        padding: 0 15px;
+        border-radius: 999px;
+        border: 1px solid var(--line);
+        background: var(--surface);
+        color: var(--muted);
+        font-family: var(--mono);
+        font-size: 11.5px;
+        cursor: pointer;
+        transition: all 0.2s var(--ease);
+      }
+      .sc-tab:hover {
+        color: #fff;
+        border-color: var(--line-md);
+      }
+      .sc-tab.active {
+        background: #fff;
+        color: #000;
+        border-color: #fff;
+        font-weight: 600;
+      }
+
+      .sc-shell {
+        border-radius: 22px;
+        overflow: hidden;
+        border: 1px solid var(--line-md);
+        background: #040406;
+        box-shadow: 0 40px 110px rgba(0, 0, 0, 0.85);
+      }
+      .sc-img-box {
+        position: relative;
+        width: 100%;
+        background: #000;
+      }
+      .sc-img-box img {
+        width: 100%;
+        height: auto;
+        display: block;
+        transition: opacity 0.35s var(--ease);
+      }
+      .sc-caption {
+        display: flex;
+        justify-content: space-between;
+        align-items: center;
+        gap: 20px;
+        padding: 18px 22px;
+        border-top: 1px solid var(--line);
+        background: var(--elev);
+      }
+      .sc-caption h3 {
+        margin: 0 0 4px;
+        font-size: 15px;
+        font-weight: 500;
+      }
+      .sc-caption p {
+        margin: 0;
+        font-size: 13.5px;
+        color: var(--muted);
+      }
+
+      /* ================= 5. ASCII CAPABILITY MATRIX (ZERO SVGs) ================= */
+      .ascii-bento {
+        display: grid;
+        grid-template-columns: repeat(3, 1fr);
+        gap: 16px;
+        margin-top: 44px;
+      }
+      .ab-card {
+        padding: 28px;
+        display: flex;
+        flex-direction: column;
+        justify-content: space-between;
+        min-height: 260px;
+      }
+      .ab-art {
+        margin: 0 0 22px;
+        padding: 12px 14px;
+        border-radius: 10px;
+        background: #030306;
+        border: 1px solid var(--line);
+        font-family: var(--mono);
+        font-size: 10.5px;
+        line-height: 1.25;
+        color: rgba(255, 255, 255, 0.78);
+        overflow: hidden;
+      }
+      .ab-card h3 {
+        margin: 0 0 8px;
+        font-size: 18px;
+        font-weight: 500;
+        letter-spacing: -0.02em;
+      }
+      .ab-card p {
+        margin: 0;
+        font-size: 14px;
+        line-height: 1.58;
+        color: var(--muted);
+      }
+
+      /* ================= 6. SOLAR PRICING (LIGHT · SUN · ECLIPSE + BYOK) ================= */
+      .pricing-banner {
+        margin-top: 28px;
+        padding: 14px 20px;
+        border-radius: 14px;
+        border: 1px solid rgba(255, 255, 255, 0.22);
+        background: linear-gradient(
+          90deg,
+          rgba(255, 255, 255, 0.08),
+          rgba(255, 255, 255, 0.02)
+        );
+        font-family: var(--mono);
+        font-size: 12px;
+        color: #fff;
+        display: flex;
+        flex-wrap: wrap;
+        justify-content: space-between;
+        align-items: center;
+        gap: 12px;
+      }
+
+      .plan-grid {
+        display: grid;
+        grid-template-columns: repeat(3, 1fr);
+        gap: 18px;
+        margin-top: 28px;
+      }
+      .plan-card {
+        padding: 34px 30px;
+        display: flex;
+        flex-direction: column;
+        min-height: 430px;
+      }
+      .plan-card.featured {
+        background: radial-gradient(
+          circle at 50% 0%,
+          rgba(255, 255, 255, 0.11),
+          var(--surface) 60%
+        );
+        border-color: var(--line-hi);
+      }
+      .plan-badge {
+        align-self: flex-start;
+        font-family: var(--mono);
+        font-size: 10px;
+        letter-spacing: 0.14em;
+        text-transform: uppercase;
+        padding: 4px 10px;
+        border-radius: 999px;
+        border: 1px solid var(--line-md);
+        color: var(--ink-2);
+        margin-bottom: 18px;
+      }
+      .plan-card.featured .plan-badge {
+        background: #fff;
+        color: #000;
+        border-color: #fff;
+        font-weight: 600;
+      }
+      .plan-name {
+        margin: 0;
+        font-size: 24px;
+        font-weight: 500;
+        letter-spacing: -0.03em;
+      }
+      .plan-sub {
+        margin: 6px 0 18px;
+        font-size: 13.5px;
+        color: var(--muted);
+      }
+      .plan-price-row {
+        display: flex;
+        align-items: baseline;
+        gap: 10px;
+        margin-bottom: 6px;
+      }
+      .plan-price {
+        font-size: 44px;
+        font-weight: 400;
+        letter-spacing: -0.045em;
+        color: #fff;
+      }
+      .plan-strike {
+        font-size: 18px;
+        color: var(--dim);
+        text-decoration: line-through;
+      }
+      .plan-period {
+        font-size: 13px;
+        color: var(--muted);
+      }
+      .plan-note {
+        font-family: var(--mono);
+        font-size: 11px;
+        color: #fff;
+        margin-bottom: 22px;
+      }
+      .plan-list {
+        list-style: none;
+        padding: 0;
+        margin: 0 0 28px;
+        display: grid;
+        gap: 11px;
+        font-size: 13.5px;
+        color: var(--ink-2);
+        flex: 1;
+      }
+      .plan-list li::before {
+        content: "+ ";
+        font-family: var(--mono);
+        color: var(--muted);
+      }
+
+      /* Secondary BYOK & Top-Up Bar */
+      .byok-bar {
+        margin-top: 20px;
+        padding: 24px 28px;
+        display: flex;
+        flex-wrap: wrap;
+        justify-content: space-between;
+        align-items: center;
+        gap: 18px;
+      }
+      .byok-bar h4 {
+        margin: 0 0 4px;
+        font-size: 16px;
+        font-weight: 500;
+      }
+      .byok-bar p {
+        margin: 0;
+        font-size: 13.5px;
+        color: var(--muted);
+      }
+
+      /* ================= FINAL CTA + FOOTER ================= */
+      .final-cta {
+        position: relative;
+        text-align: center;
+        padding: 150px 24px 120px;
+        overflow: hidden;
+      }
+      .final-cta::before {
+        content: "";
+        position: absolute;
+        left: 50%;
+        bottom: -240px;
+        width: min(980px, 140vw);
+        height: 520px;
+        transform: translateX(-50%);
+        border-radius: 50%;
+        background: radial-gradient(
+          ellipse,
+          rgba(255, 255, 255, 0.16) 0%,
+          rgba(255, 255, 255, 0.03) 42%,
+          transparent 70%
+        );
+        pointer-events: none;
+      }
+      .final-cta h2 {
+        margin: 0 auto 18px;
+        font-size: clamp(2.5rem, 5.6vw, 4.8rem);
+        font-weight: 500;
+        letter-spacing: -0.045em;
+        line-height: 1.02;
+        max-width: 820px;
+      }
+      .final-cta p {
+        margin: 0 auto 34px;
+        font-size: 16.5px;
+        color: var(--muted);
+        max-width: 520px;
+      }
+
+      footer {
+        border-top: 1px solid var(--line);
+        padding: 36px 24px;
+      }
+      .foot-inner {
+        max-width: 1240px;
+        margin: 0 auto;
+        display: flex;
+        flex-wrap: wrap;
+        justify-content: space-between;
+        align-items: center;
+        gap: 18px;
+        font-family: var(--mono);
+        font-size: 11.5px;
+        color: var(--dim);
+      }
+      .foot-links {
+        display: flex;
+        gap: 22px;
+      }
+      .foot-links a:hover {
+        color: #fff;
+      }
+
+      @media (max-width: 980px) {
+        .ascii-showcase,
+        .ascii-bento,
+        .plan-grid {
+          grid-template-columns: 1fr;
+        }
+        .hud-chip {
+          display: none;
+        }
+        .nav-links {
+          display: none;
+        }
+        .hero-track {
+          height: 120vh;
+        }
+        .dive-track {
+          height: auto;
+        }
+        .dive-sticky {
+          position: relative;
+          height: auto;
+          padding: 80px 20px;
+        }
+      }
+    </style>
+  </head>
+  <body>
+    <div id="scroll-progress" aria-hidden="true"></div>
+    <div id="cursor-aura" aria-hidden="true"></div>
+
+    <!-- ================= FLOATING NAVIGATION ================= -->
+    <div class="nav-shell">
+      <nav class="nav" aria-label="Primary navigation">
+        <a href="#top" class="nav-brand">ARKHIM</a>
+        <div class="nav-links">
+          <a href="#dive">Spatial Deck</a>
+          <a href="#lab">ASCII &amp; Tuner</a>
+          <a href="#gallery">Screens</a>
+          <a href="#plans">Plans</a>
+          <a href="./architecture.html">Docs</a>
+        </div>
+        <a
+          class="nav-cta dl-trigger"
+          href="https://github.com/Ntooxx/Arkhim/releases/latest/download/ARKHIM-0.1.0-win-x64-Setup.exe"
+          download="ARKHIM-0.1.0-win-x64-Setup.exe"
+        >
+          Download .exe →
+        </a>
+      </nav>
+    </div>
+
+    <!-- ================= 1. SCROLL-DRIVEN WEBGL2 ECLIPSE HERO ================= -->
+    <div class="hero-track" id="top">
+      <header class="hero-sticky">
+        <canvas id="gl" aria-hidden="true"></canvas>
+        <div class="hero-vignette" aria-hidden="true"></div>
+
+        <div class="hero-pill">ARKHIM v0.1.0 · WINDOWS x64 INSTALLER · APACHE 2.0</div>
+
+        <div class="hero-center" id="hero-copy">
+          <div class="wordmark" aria-label="ARKHIM">
+            <span>A</span><span>R</span><span>K</span><span>H</span><span>I</span><span>M</span>
+          </div>
+          <h1 class="hero-headline">Stop reading code you didn't write.</h1>
+          <p class="hero-sub">
+            Arkhim is the visual IDE where you see your app as a living system,
+            click anything to change it, and steer AI like an architect — not a
+            typist.
+          </p>
+        </div>
+
+        <div class="hero-bottom" id="hero-bottom">
+          <div class="cta-row">
+            <a
+              class="btn btn-primary magnetic dl-trigger"
+              href="https://github.com/Ntooxx/Arkhim/releases/latest/download/ARKHIM-0.1.0-win-x64-Setup.exe"
+              download="ARKHIM-0.1.0-win-x64-Setup.exe"
+            >
+              Download Windows Installer (.exe) →
+            </a>
+            <a class="btn btn-ghost magnetic" href="#plans">
+              Start from $5/mo
+            </a>
+            <a class="btn btn-ghost magnetic" href="#lab">
+              Live 60 FPS Lab
+            </a>
+          </div>
+          <div class="scroll-cue">↓ SCROLL TO ENTER THE SPATIAL DECK ↓</div>
+        </div>
+      </header>
+    </div>
+
+    <!-- ================= 2. STICKY 3D DEPTH DIVE STAGE (TRUE PARALLAX) ================= -->
+    <section class="dive-track" id="dive">
+      <div class="dive-sticky">
+        <div class="dive-header" id="dive-header">
+          <div class="dive-eyebrow">01 · SPATIAL ARCHITECTURE</div>
+          <h2 class="dive-title" data-scramble="See your entire app live.">See your entire app live.</h2>
+        </div>
+
+        <div class="dive-stage">
+          <div class="hud-chip hud-left" data-parallax="-0.22">
+            <strong>// ZERO-TOKEN MAP</strong>
+            CORE → SUB-CORES → FILES<br />
+            JS · TS · RUST · PYTHON<br />
+            LATENCY: 27MS · TOKENS: 0
+          </div>
+
+          <div class="dive-window" id="dive-window">
+            <img
+              src="./screenshots/02-spatial-deck.png"
+              data-fallback="https://raw.githubusercontent.com/Ntooxx/Arkhim/main/website/screenshots/02-spatial-deck.png"
+              alt="Arkhim Spatial Deck live runtime"
+            />
+          </div>
+
+          <div class="hud-chip hud-right" data-parallax="0.26">
+            <strong>// SURGICAL PICK</strong>
+            CLICK ANY DOM OR CANVAS<br />
+            LOCK EXACT FILE + DIFF<br />
+            ROLLBACK IN 1 CLICK
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <div class="divider"></div>
+
+    <!-- ================= 3. LIVE PROCEDURAL ASCII + 60FPS TUNER ================= -->
+    <section class="section" id="lab">
+      <div class="eyebrow">02 · LIVE INTERACTIVE LAB</div>
+      <h2 class="h2" data-scramble="Feel 0-token speed right here.">Feel 0-token speed right here.</h2>
+      <p class="lead">
+        Zero static illustrations. Move your cursor through the live ASCII
+        eclipse field on the left, or drag the real sliders on the right to
+        reshape a 3D synth at 60 FPS while the exact code patch updates live.
+      </p>
+
+      <div class="ascii-showcase">
+        <!-- Procedural 60 FPS Interactive ASCII Eclipse -->
+        <article class="spot ascii-panel">
+          <div class="panel-bar">
+            <span>PROCEDURAL ASCII FIELD</span>
+            <span class="panel-tag">MOVE CURSOR · 60 FPS</span>
+          </div>
+          <pre id="ascii-stage" aria-label="Interactive ASCII eclipse field"></pre>
+        </article>
+
+        <!-- Real 60 FPS 0-Token Parameter Tuner -->
+        <article class="spot ascii-panel">
+          <div class="panel-bar">
+            <span>LIVE 3D PARAMETER TUNER</span>
+            <span class="panel-tag">0 TOKENS BURNED</span>
+          </div>
+          <div class="tuner-canvas-wrap">
+            <canvas id="orbital-canvas"></canvas>
+          </div>
+          <div class="tuner-controls">
+            <label class="slider-row">
+              <span>SPEED</span>
+              <input class="ark-slider" type="range" id="sl-speed" min="0.2" max="3.2" step="0.05" value="1.10" />
+              <output id="out-speed">1.10</output>
+            </label>
+            <label class="slider-row">
+              <span>RADIUS</span>
+              <input class="ark-slider" type="range" id="sl-radius" min="0.45" max="1.25" step="0.02" value="0.90" />
+              <output id="out-radius">0.90</output>
+            </label>
+            <label class="slider-row">
+              <span>TILT</span>
+              <input class="ark-slider" type="range" id="sl-tilt" min="0.1" max="1.15" step="0.02" value="0.50" />
+              <output id="out-tilt">0.50</output>
+            </label>
+            <div class="tuner-diff" id="tuner-diff">
+              params.js → speed: <b>1.10</b>, radius: <b>0.90</b>, tilt: <b>0.50</b> · 0 tokens
+            </div>
+          </div>
+        </article>
+      </div>
+    </section>
+
+    <div class="divider"></div>
+
+    <!-- ================= 4. REAL SCREENSHOT CINEMA GALLERY ================= -->
+    <section class="section" id="gallery">
+      <div class="eyebrow">03 · INSIDE ARKHIM</div>
+      <h2 class="h2" data-scramble="Real Electron captures. Zero mockups.">Real Electron captures. Zero mockups.</h2>
+      <p class="lead">
+        Every view below is captured straight from the running Windows app —
+        spatial architecture, behavior tracing, live 3D tuning, swarm runs,
+        provenance memory, and full Git shipping.
+      </p>
+
+      <div class="sc-tabs" role="tablist">
+        <button class="sc-tab active" data-idx="0">01 · Spatial Deck</button>
+        <button class="sc-tab" data-idx="1">02 · Behavior Mode</button>
+        <button class="sc-tab" data-idx="2">03 · Live 3D Tuner</button>
+        <button class="sc-tab" data-idx="3">04 · Runs &amp; Swarm</button>
+        <button class="sc-tab" data-idx="4">05 · Memory &amp; Skills</button>
+        <button class="sc-tab" data-idx="5">06 · Ship &amp; Git</button>
+        <button class="sc-tab" data-idx="6">07 · Launch Eclipse</button>
+      </div>
+
+      <div class="sc-shell">
+        <div class="panel-bar">
+          <span id="sc-url">arkhim://workspace/spatial-deck</span>
+          <span id="sc-count">01 / 07 · USE ← / →</span>
+        </div>
+        <div class="sc-img-box">
+          <img
+            id="sc-img"
+            src="./screenshots/02-spatial-deck.png"
+            data-fallback="https://raw.githubusercontent.com/Ntooxx/Arkhim/main/website/screenshots/02-spatial-deck.png"
+            alt="Arkhim IDE screenshot"
+          />
+        </div>
+        <div class="sc-caption">
+          <div>
+            <h3 id="sc-title">Spatial Deck</h3>
+            <p id="sc-desc">
+              Your entire codebase mapped into live architectural islands beside a running Chromium viewport, CodeMirror editor, and agent chat.
+            </p>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <div class="divider"></div>
+
+    <!-- ================= 5. ASCII CAPABILITY MATRIX (ZERO SVGs) ================= -->
+    <section class="section" id="capabilities">
+      <div class="eyebrow">04 · COMPLETE WORKBENCH</div>
+      <h2 class="h2" data-scramble="Everything you need to leave VS Code.">Everything you need to leave VS Code.</h2>
+
+      <div class="ascii-bento">
+        <article class="spot ab-card">
+          <pre class="ab-art">[ FRONTEND ]──┐
+              ├──▶ ( ARKHIM ) ──▶ LIVE DOM
+[ BACKEND  ]──┘      0-TOK         PICK</pre>
+          <div>
+            <h3>Spatial Map &amp; Surgical Pick</h3>
+            <p>Click any element or canvas region inside your running app. Arkhim locks the exact file and styles before spending a single token.</p>
+          </div>
+        </article>
+
+        <article class="spot ab-card">
+          <pre class="ab-art">$ npm run dev
+> ready in 182ms
+> Ctrl+` multi-tab shell [OK]</pre>
+          <div>
+            <h3>Integrated Terminal</h3>
+            <p>Persistent multi-tab workspace shell with command history, sanitized env, and clean process teardown right inside the deck.</p>
+          </div>
+        </article>
+
+        <article class="spot ab-card">
+          <pre class="ab-art">@@ app.js @@
+- const speed = 1.0;
++ const speed = 2.4;  [ACCEPT] [REJECT]</pre>
+          <div>
+            <h3>Interactive Agent Diff Review</h3>
+            <p>Inspect every line the agent changed with 1-click Accept / Reject rollback directly on disk — per file or all at once.</p>
+          </div>
+        </article>
+
+        <article class="spot ab-card">
+          <pre class="ab-art">Ctrl+K  &gt; open file (0 tokens)
+Ctrl+Shift+F &gt; global replace
+.env &amp; secrets: [PROTECTED]</pre>
+          <div>
+            <h3>Command Palette &amp; Safe Search</h3>
+            <p>Instant file jump and global search/replace across your entire repo while automatically skipping secret files.</p>
+          </div>
+        </article>
+
+        <article class="spot ab-card">
+          <pre class="ab-art">* feat/spatial-deck
+  [x] app.js   [ ] draft.txt
+  git pull · diff · commit · push</pre>
+          <div>
+            <h3>Real Git Engine</h3>
+            <p>Create/switch branches, pull, selectively stage files with checkboxes, inspect diffs, and browse commit history.</p>
+          </div>
+        </article>
+
+        <article class="spot ab-card">
+          <pre class="ab-art">POLICY GATE :: FAIL-CLOSED
+SHA-256 AUDIT :: VERIFIED
+DOCKER SANDBOX :: READY</pre>
+          <div>
+            <h3>Security &amp; Spend Guards</h3>
+            <p>Blocks destructive commands deterministically, logs every decision in a SHA-256 audit chain, and caps spend per run.</p>
+          </div>
+        </article>
+      </div>
+    </section>
+
+    <div class="divider"></div>
+
+    <!-- ================= 6. ARKHIM CLOUD PLANS (LIGHT · SUN · ECLIPSE) + BYOK ================= -->
+    <section class="section" id="plans">
+      <div class="eyebrow">05 · ARKHIM CLOUD &amp; CREDITS</div>
+      <h2 class="h2" data-scramble="Spend less. Ship faster.">Spend less. Ship faster.</h2>
+      <p class="lead">
+        Arkhim's 0-token Smart Router sends tiny UI tweaks to fast Eco models,
+        coding to Balanced, and hard bugs to Frontier — cutting wasted token
+        spend by up to 70% compared to raw chat IDEs.
+      </p>
+
+      <div class="pricing-banner">
+        <span>★ FOUNDING OFFER — GET ARKHIM LIGHT FOR $5/MO FOR YOUR FIRST 3 MONTHS (50% OFF)</span>
+        <span>CANCEL ANYTIME · ROLLOVER TOP-UPS ($5 / $10 / $20)</span>
+      </div>
+
+      <div class="plan-grid">
+        <!-- Arkhim Light -->
+        <article class="spot plan-card">
+          <span class="plan-badge">Founding Offer · 50% Off</span>
+          <h3 class="plan-name">Arkhim Light</h3>
+          <p class="plan-sub">Best way to start directing AI visually without paying $20+.</p>
+          <div class="plan-price-row">
+            <span class="plan-price">$5</span>
+            <span class="plan-strike">$10</span>
+            <span class="plan-period">/ month</span>
+          </div>
+          <div class="plan-note">First 3 months $5/mo · then $10/mo</div>
+          <ul class="plan-list">
+            <li>$7.50 monthly smart-routed AI credit value</li>
+            <li>0-token Spatial Map, Pick &amp; 60 FPS Tuner</li>
+            <li>Auto Eco / Balanced routing saves up to 70%</li>
+            <li>Add $5 / $10 / $20 non-expiring top-ups anytime</li>
+          </ul>
+          <a
+            class="btn btn-ghost magnetic dl-trigger"
+            href="https://github.com/Ntooxx/Arkhim/releases/latest/download/ARKHIM-0.1.0-win-x64-Setup.exe"
+            download="ARKHIM-0.1.0-win-x64-Setup.exe"
+          >
+            Start Arkhim Light →
+          </a>
+        </article>
+
+        <!-- Arkhim Sun -->
+        <article class="spot plan-card featured">
+          <span class="plan-badge">Most Popular</span>
+          <h3 class="plan-name">Arkhim Sun</h3>
+          <p class="plan-sub">Built for daily builders shipping full apps with Swarm agents.</p>
+          <div class="plan-price-row">
+            <span class="plan-price">$10</span>
+            <span class="plan-period">/ month</span>
+          </div>
+          <div class="plan-note">2x monthly limits · Swarm Mode unlocked</div>
+          <ul class="plan-list">
+            <li>$14.00 monthly smart-routed AI credit value</li>
+            <li>Parallel multi-agent Swarm runs</li>
+            <li>Priority Auto routing (Eco · Balanced · High)</li>
+            <li>Hard per-run spend caps + non-expiring top-ups</li>
+          </ul>
+          <a
+            class="btn btn-primary magnetic dl-trigger"
+            href="https://github.com/Ntooxx/Arkhim/releases/latest/download/ARKHIM-0.1.0-win-x64-Setup.exe"
+            download="ARKHIM-0.1.0-win-x64-Setup.exe"
+          >
+            Get Arkhim Sun →
+          </a>
+        </article>
+
+        <!-- Arkhim Eclipse -->
+        <article class="spot plan-card">
+          <span class="plan-badge">Max Power</span>
+          <h3 class="plan-name">Arkhim Eclipse</h3>
+          <p class="plan-sub">Maximum limits &amp; frontier reasoning for heavy architectures.</p>
+          <div class="plan-price-row">
+            <span class="plan-price">$20</span>
+            <span class="plan-period">/ month</span>
+          </div>
+          <div class="plan-note">Highest quota · Frontier High-tier priority</div>
+          <ul class="plan-list">
+            <li>$30.00 monthly smart-routed AI credit value</li>
+            <li>Unrestricted Frontier High-tier debugging</li>
+            <li>Full Docker sandbox + SHA-256 audit workflows</li>
+            <li>Hybrid cloud + local Ollama / LM Studio routing</li>
+          </ul>
+          <a
+            class="btn btn-ghost magnetic dl-trigger"
+            href="https://github.com/Ntooxx/Arkhim/releases/latest/download/ARKHIM-0.1.0-win-x64-Setup.exe"
+            download="ARKHIM-0.1.0-win-x64-Setup.exe"
+          >
+            Go Arkhim Eclipse →
+          </a>
+        </article>
+      </div>
+
+      <!-- Secondary BYOK & Offline Strip -->
+      <div class="spot byok-bar">
+        <div>
+          <h4>Prefer Bring Your Own Key or 100% Offline Local Models?</h4>
+          <p>
+            The desktop IDE is Apache 2.0 open source — connect your own
+            OpenRouter key (DPAPI-encrypted) or run Ollama / LM Studio offline
+            for $0 forever.
+          </p>
+        </div>
+        <a
+          class="btn btn-ghost magnetic dl-trigger"
+          href="https://github.com/Ntooxx/Arkhim/releases/latest/download/ARKHIM-0.1.0-win-x64-Setup.exe"
+          download="ARKHIM-0.1.0-win-x64-Setup.exe"
+        >
+          Download Free IDE (.exe)
+        </a>
+      </div>
+    </section>
+
+    <!-- ================= FINAL MONUMENTAL CTA ================= -->
+    <section class="final-cta">
+      <h2>Stop reading code you didn't write.</h2>
+      <p>
+        Download the Windows installer and step into the visual IDE built for
+        the AI era.
+      </p>
+      <div class="cta-row">
+        <a
+          class="btn btn-primary magnetic dl-trigger"
+          href="https://github.com/Ntooxx/Arkhim/releases/latest/download/ARKHIM-0.1.0-win-x64-Setup.exe"
+          download="ARKHIM-0.1.0-win-x64-Setup.exe"
+        >
+          Download ARKHIM-0.1.0-Setup.exe →
+        </a>
+        <a
+          class="btn btn-ghost magnetic"
+          href="https://github.com/Ntooxx/Arkhim"
+          target="_blank"
+          rel="noreferrer"
+        >
+          View Source on GitHub
+        </a>
+      </div>
+    </section>
+
+    <footer>
+      <div class="foot-inner">
+        <span>ARKHIM IDE · APACHE 2.0</span>
+        <div class="foot-links">
+          <a href="./architecture.html">Docs</a>
+          <a href="https://github.com/Ntooxx/Arkhim" target="_blank" rel="noreferrer">GitHub</a>
+          <a href="https://github.com/Ntooxx/Arkhim/releases" target="_blank" rel="noreferrer">All Releases</a>
+        </div>
+      </div>
+    </footer>
+
+    <!-- =====================================================================
+         ENGINES: SCROLL-DRIVEN WEBGL2 · 3D DEPTH DIVE · 60FPS ASCII · TUNER
+         ===================================================================== -->
+    <script>
+      (() => {
+        "use strict";
+        const reduced = matchMedia("(prefers-reduced-motion: reduce)").matches;
+        const fine = matchMedia("(pointer: fine)").matches;
+
+        // 0. Bulletproof image fallback (if local relative path fails, load from GitHub raw)
+        document.querySelectorAll("img[data-fallback]").forEach((img) => {
+          img.addEventListener("error", () => {
+            if (img.dataset.fbUsed) return;
+            img.dataset.fbUsed = "1";
+            img.src = img.dataset.fallback;
+          });
+        });
+
+        // 1. Private owner-only download tracking (never shown publicly)
+        document.querySelectorAll(".dl-trigger").forEach((el) => {
+          el.addEventListener("click", () => {
+            try {
+              navigator.sendBeacon?.(
+                "https://api.arkhim.dev/v1/downloads/track",
+                JSON.stringify({ platform: "win-x64", version: "0.1.0" }),
+              );
+            } catch {}
+          });
+        });
+
+        // 2. Scroll Progress + Hero Scroll Fly-Through + 3D Depth Dive + Multi-Layer Parallax
+        const progressEl = document.getElementById("scroll-progress");
+        const heroTrack = document.getElementById("top");
+        const heroCopy = document.getElementById("hero-copy");
+        const heroBottom = document.getElementById("hero-bottom");
+        const diveTrack = document.getElementById("dive");
+        const diveWindow = document.getElementById("dive-window");
+        const diveHeader = document.getElementById("dive-header");
+        const parallaxEls = Array.from(document.querySelectorAll("[data-parallax]"));
+
+        let heroScrollNorm = 0;
+        let ticking = false;
+
+        function updateScroll() {
+          ticking = false;
+          const sy = window.scrollY;
+          const maxS = Math.max(1, document.documentElement.scrollHeight - innerHeight);
+          if (progressEl) progressEl.style.transform = `scaleX(${Math.min(1, sy / maxS)})`;
+
+          // Hero scroll fly-through (0 -> 1 across hero track)
+          if (heroTrack) {
+            const hSpan = Math.max(1, heroTrack.offsetHeight - innerHeight);
+            heroScrollNorm = Math.min(1, Math.max(0, sy / hSpan));
+            if (!reduced) {
+              if (heroCopy) {
+                heroCopy.style.transform = `translate3d(0, ${-heroScrollNorm * 90}px, 0) scale(${1 + heroScrollNorm * 0.08})`;
+                heroCopy.style.opacity = String(Math.max(0, 1 - heroScrollNorm * 1.35));
+              }
+              if (heroBottom) {
+                heroBottom.style.transform = `translate3d(0, ${heroScrollNorm * 50}px, 0)`;
+                heroBottom.style.opacity = String(Math.max(0, 1 - heroScrollNorm * 1.6));
+              }
+            }
+          }
+
+          // Sticky 3D Depth Dive Stage
+          if (diveTrack && diveWindow && !reduced && innerWidth > 980) {
+            const rect = diveTrack.getBoundingClientRect();
+            const span = Math.max(1, diveTrack.offsetHeight - innerHeight);
+            const p = Math.min(1, Math.max(0, -rect.top / span));
+            // Smoothly tilt from 22deg -> 0deg and zoom 0.80 -> 1.02
+            const rotX = (1 - Math.min(1, p * 1.4)) * 22;
+            const scale = 0.8 + Math.min(1, p * 1.3) * 0.21;
+            const ty = (1 - Math.min(1, p * 1.4)) * 60;
+            diveWindow.style.transform = `translate3d(0, ${ty}px, 0) rotateX(${rotX}deg) scale(${scale})`;
+            if (diveHeader) {
+              diveHeader.style.transform = `translate3d(0, ${-p * 34}px, 0)`;
+              diveHeader.style.opacity = String(Math.max(0.15, 1 - p * 0.9));
+            }
+            parallaxEls.forEach((el) => {
+              const speed = Number(el.dataset.parallax || 0.2);
+              el.style.transform = `translate3d(0, ${(p - 0.5) * speed * 320}px, 0)`;
+            });
+          }
+        }
+
+        addEventListener(
+          "scroll",
+          () => {
+            if (!ticking) {
+              ticking = true;
+              requestAnimationFrame(updateScroll);
+            }
+          },
+          { passive: true },
+        );
+        updateScroll();
+
+        // 3. Cursor Aura + Spotlight Cards + Magnetic Buttons
+        const aura = document.getElementById("cursor-aura");
+        if (fine && aura && !reduced) {
+          let ax = innerWidth / 2, ay = innerHeight / 2, tx = ax, ty = ay, on = false;
+          addEventListener("pointermove", (e) => {
+            tx = e.clientX; ty = e.clientY;
+            if (!on) { on = true; aura.classList.add("on"); }
+          }, { passive: true });
+          (function loop() {
+            ax += (tx - ax) * 0.12; ay += (ty - ay) * 0.12;
+            aura.style.transform = `translate3d(${ax}px, ${ay}px, 0)`;
+            requestAnimationFrame(loop);
+          })();
+        }
+
+        document.querySelectorAll(".spot").forEach((c) => {
+          c.addEventListener("pointermove", (e) => {
+            const r = c.getBoundingClientRect();
+            c.style.setProperty("--mx", `${e.clientX - r.left}px`);
+            c.style.setProperty("--my", `${e.clientY - r.top}px`);
+          });
+        });
+
+        if (fine && !reduced) {
+          document.querySelectorAll(".magnetic").forEach((b) => {
+            b.addEventListener("pointermove", (e) => {
+              const r = b.getBoundingClientRect();
+              b.style.transform = `translate3d(${(e.clientX - (r.left + r.width / 2)) * 0.2}px, ${(e.clientY - (r.top + r.height / 2)) * 0.28}px, 0)`;
+            });
+            b.addEventListener("pointerleave", () => {
+              b.style.transform = "translate3d(0,0,0)";
+            });
+          });
+        }
+
+        // 4. Kinetic ASCII Scramble Decode on Headings
+        const GLYPHS = ".:-=+*#%@/";
+        const scrambleIO = new IntersectionObserver(
+          (entries) => {
+            entries.forEach((en) => {
+              if (!en.isIntersecting) return;
+              const el = en.target;
+              scrambleIO.unobserve(el);
+              if (reduced) return;
+              const target = el.dataset.scramble || el.textContent;
+              let frame = 0;
+              const total = 22;
+              const id = setInterval(() => {
+                frame++;
+                const reveal = Math.floor((frame / total) * target.length);
+                let out = "";
+                for (let i = 0; i < target.length; i++) {
+                  if (i < reveal || target[i] === " ") out += target[i];
+                  else out += GLYPHS[(i + frame * 3) % GLYPHS.length];
+                }
+                el.textContent = out;
+                if (frame >= total) {
+                  clearInterval(id);
+                  el.textContent = target;
+                }
+              }, 24);
+            });
+          },
+          { threshold: 0.35 },
+        );
+        document.querySelectorAll("[data-scramble]").forEach((el) => scrambleIO.observe(el));
+
+        // 5. LIVE 60 FPS PROCEDURAL ASCII ECLIPSE ENGINE
+        const asciiEl = document.getElementById("ascii-stage");
+        if (asciiEl) {
+          const RAMP = "  ..::--==++**##%%@@";
+          const COLS = 62, ROWS = 27;
+          let mx = 0.5, my = 0.5, active = false, t = 0, last = performance.now();
+
+          asciiEl.addEventListener("pointermove", (e) => {
+            const r = asciiEl.getBoundingClientRect();
+            mx = (e.clientX - r.left) / r.width;
+            my = (e.clientY - r.top) / r.height;
+          });
+
+          function renderAscii(now) {
+            if (!active) return;
+            const dt = Math.min(0.05, (now - last) / 1000);
+            last = now;
+            if (!reduced) t += dt;
+
+            let out = "";
+            const cx = 0.5 + (mx - 0.5) * 0.14;
+            const cy = 0.48 + (my - 0.5) * 0.14;
+
+            for (let y = 0; y < ROWS; y++) {
+              const ny = y / ROWS;
+              for (let x = 0; x < COLS; x++) {
+                const nx = x / COLS;
+                const dx = (nx - cx) * 1.95;
+                const dy = ny - cy;
+                const d = Math.hypot(dx, dy);
+
+                // Eclipse ring + orbital wave + cursor ripple
+                const ring = Math.exp(-Math.pow((d - 0.31) * 15, 2));
+                const wave =
+                  0.5 +
+                  0.5 *
+                    Math.sin(nx * 10 + t * 1.9 + Math.cos(ny * 7 - t * 1.2));
+                const md = Math.hypot((nx - mx) * 1.95, ny - my);
+                const pulse = Math.exp(-md * 7) * 0.85;
+                const insideDark = d < 0.285 ? 0.08 : 1.0;
+
+                let v = (ring * 1.15 + wave * 0.22 + pulse) * insideDark;
+                v = Math.max(0, Math.min(0.999, v));
+                out += RAMP[Math.floor(v * RAMP.length)];
+              }
+              if (y < ROWS - 1) out += "\n";
+            }
+            asciiEl.textContent = out;
+            requestAnimationFrame(renderAscii);
+          }
+
+          new IntersectionObserver(
+            (es) => {
+              const on = es[0].isIntersecting;
+              if (on && !active) {
+                active = true;
+                last = performance.now();
+                requestAnimationFrame(renderAscii);
+              } else if (!on) {
+                active = false;
+              }
+            },
+            { threshold: 0.05 },
+          ).observe(asciiEl);
+        }
+
+        // 6. LIVE 0-TOKEN 3D ORBITAL TUNER
+        const oCanvas = document.getElementById("orbital-canvas");
+        const slSpeed = document.getElementById("sl-speed");
+        const slRadius = document.getElementById("sl-radius");
+        const slTilt = document.getElementById("sl-tilt");
+        const outSpeed = document.getElementById("out-speed");
+        const outRadius = document.getElementById("out-radius");
+        const outTilt = document.getElementById("out-tilt");
+        const diffEl = document.getElementById("tuner-diff");
+
+        if (oCanvas && slSpeed) {
+          const ctx = oCanvas.getContext("2d");
+          let ow = 400, oh = 240, oActive = false, ang = 0, lastO = performance.now();
+          const p = { speed: 1.1, radius: 0.9, tilt: 0.5 };
+          const pts = Array.from({ length: 190 }, (_, i) => ({
+            a: (i / 190) * Math.PI * 6,
+            r: 0.62 + (i % 3) * 0.25 + ((i * 29) % 10) * 0.012,
+            y: ((i % 3) - 1) * 0.14 + Math.sin(i * 1.7) * 0.07,
+            s: 0.8 + (i % 4) * 0.35,
+          }));
+
+          function syncP() {
+            p.speed = Number(slSpeed.value);
+            p.radius = Number(slRadius.value);
+            p.tilt = Number(slTilt.value);
+            outSpeed.textContent = p.speed.toFixed(2);
+            outRadius.textContent = p.radius.toFixed(2);
+            outTilt.textContent = p.tilt.toFixed(2);
+            diffEl.innerHTML = `params.js → speed: <b>${p.speed.toFixed(2)}</b>, radius: <b>${p.radius.toFixed(2)}</b>, tilt: <b>${p.tilt.toFixed(2)}</b> · 0 tokens`;
+          }
+          [slSpeed, slRadius, slTilt].forEach((s) => s.addEventListener("input", syncP));
+
+          function resizeO() {
+            const dpr = Math.min(2, devicePixelRatio || 1);
+            const r = oCanvas.getBoundingClientRect();
+            ow = Math.max(100, r.width); oh = Math.max(100, r.height);
+            oCanvas.width = Math.round(ow * dpr); oCanvas.height = Math.round(oh * dpr);
+            ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+          }
+          resizeO();
+          addEventListener("resize", resizeO);
+
+          function drawO(now) {
+            if (!oActive) return;
+            const dt = Math.min(0.05, (now - lastO) / 1000);
+            lastO = now;
+            if (!reduced) ang += dt * p.speed * 0.9;
+            ctx.clearRect(0, 0, ow, oh);
+            const cx = ow / 2, cy = oh / 2;
+            const baseR = Math.min(ow, oh) * 0.38 * p.radius;
+            const sT = Math.sin(p.tilt), cT = Math.cos(p.tilt);
+
+            const g = ctx.createRadialGradient(cx, cy, 4, cx, cy, baseR * 0.7);
+            g.addColorStop(0, "rgba(255,255,255,0.3)");
+            g.addColorStop(0.3, "rgba(255,255,255,0.06)");
+            g.addColorStop(1, "rgba(255,255,255,0)");
+            ctx.fillStyle = g;
+            ctx.beginPath(); ctx.arc(cx, cy, baseR * 0.7, 0, Math.PI * 2); ctx.fill();
+
+            ctx.beginPath(); ctx.arc(cx, cy, baseR * 0.24, 0, Math.PI * 2);
+            ctx.fillStyle = "#020204"; ctx.fill();
+            ctx.strokeStyle = "rgba(255,255,255,0.8)"; ctx.lineWidth = 1.2; ctx.stroke();
+
+            pts.forEach((pt) => {
+              const a = pt.a + ang;
+              const x3 = Math.cos(a) * pt.r * baseR;
+              const z3 = Math.sin(a) * pt.r * baseR;
+              const y3 = pt.y * baseR;
+              const ry = y3 * cT - z3 * sT;
+              const rz = y3 * sT + z3 * cT;
+              const persp = 420 / (420 + rz);
+              const alpha = Math.max(0.14, Math.min(0.95, 0.58 - rz / (baseR * 2.4)));
+              ctx.beginPath();
+              ctx.arc(cx + x3 * persp, cy + ry * persp, pt.s * persp, 0, Math.PI * 2);
+              ctx.fillStyle = `rgba(255,255,255,${alpha.toFixed(2)})`;
+              ctx.fill();
+            });
+            requestAnimationFrame(drawO);
+          }
+
+          new IntersectionObserver((es) => {
+            const on = es[0].isIntersecting;
+            if (on && !oActive) { oActive = true; lastO = performance.now(); requestAnimationFrame(drawO); }
+            else if (!on) oActive = false;
+          }, { threshold: 0.05 }).observe(oCanvas);
+        }
+
+        // 7. CINEMA SCREENSHOT GALLERY (Guaranteed Visible + Raw Fallback)
+        const SHOTS = [
+          { file: "02-spatial-deck.png", title: "Spatial Deck", url: "arkhim://workspace/spatial-deck", desc: "Your entire codebase mapped into live architectural islands beside a running Chromium viewport, CodeMirror editor, and agent chat." },
+          { file: "03-behavior-mode.png", title: "Behavior Mode", url: "arkhim://workspace/behavior-graph", desc: "Live application preview side-by-side with architectural module mapping and zero-token tracing." },
+          { file: "04-tuner-3d.png", title: "Live 3D Parameter Tuner", url: "arkhim://workspace/live-tuner", desc: "Drag sliders to morph CSS variables, configs, or 3D GLSL scenes at 60 FPS with 0 tokens — then sync straight to code." },
+          { file: "05-runs-swarm.png", title: "Runs & Swarm", url: "arkhim://workspace/runs-swarm", desc: "Monitor parallel specialist agent runs, live token cost, latency, and instant rollback checkpoints." },
+          { file: "06-memory-skills.png", title: "Memory & Skills", url: "arkhim://workspace/memory-skills", desc: "Trace prompts to files and architectural decisions with persistent memory and skill packs." },
+          { file: "07-ship-packages.png", title: "Ship & Git", url: "arkhim://workspace/ship-git", desc: "Branches, pull, selective staging checkboxes, file diffs, commit history, and package management." },
+          { file: "01-splash.png", title: "Launch Eclipse", url: "arkhim://launch/eclipse", desc: "Local-first monochrome launch deck powered by a procedural WebGL2 Eclipse shader." },
+        ];
+        const RAW_BASE = "https://raw.githubusercontent.com/Ntooxx/Arkhim/main/website/screenshots/";
+        let cur = 0;
+        const scTabs = Array.from(document.querySelectorAll(".sc-tab"));
+        const scImg = document.getElementById("sc-img");
+        const scTitle = document.getElementById("sc-title");
+        const scDesc = document.getElementById("sc-desc");
+        const scUrl = document.getElementById("sc-url");
+        const scCount = document.getElementById("sc-count");
+
+        function setShot(i) {
+          cur = (i + SHOTS.length) % SHOTS.length;
+          const s = SHOTS[cur];
+          scTabs.forEach((b, idx) => b.classList.toggle("active", idx === cur));
+          if (scImg) {
+            delete scImg.dataset.fbUsed;
+            scImg.dataset.fallback = RAW_BASE + s.file;
+            scImg.src = "./screenshots/" + s.file;
+          }
+          if (scTitle) scTitle.textContent = s.title;
+          if (scDesc) scDesc.textContent = s.desc;
+          if (scUrl) scUrl.textContent = s.url;
+          if (scCount) scCount.textContent = `${String(cur + 1).padStart(2, "0")} / 07 · USE ← / →`;
+        }
+        scTabs.forEach((b) => b.addEventListener("click", () => setShot(Number(b.dataset.idx))));
+        addEventListener("keydown", (e) => {
+          if (e.key === "ArrowRight") setShot(cur + 1);
+          if (e.key === "ArrowLeft") setShot(cur - 1);
+        });
+
+        // 8. SCROLL-DRIVEN WEBGL2 ECLIPSE SHADER (uScroll camera zoom + horizon warp!)
+        const glCanvas = document.getElementById("gl");
+        if (!glCanvas) return;
+        let gl = null;
+        try {
+          gl = glCanvas.getContext("webgl2", { antialias: false, alpha: false, powerPreference: "high-performance" });
+        } catch { gl = null; }
+        if (!gl) return;
+
+        const VS = `#version 300 es
+        void main(){
+          vec2 p = vec2(float((gl_VertexID << 1) & 2), float(gl_VertexID & 2));
+          gl_Position = vec4(p * 2.0 - 1.0, 0.0, 1.0);
+        }`;
+
+        const FS = `#version 300 es
+        precision highp float;
+        uniform vec2 uRes; uniform float uTime; uniform vec2 uMouse; uniform float uSeed; uniform float uScroll;
+        out vec4 fragColor;
+        #define RIM_SHARP 750.0
+        #define RIM_SOFT 140.0
+        #define HALO_FAST 22.0
+        #define HALO_SLOW 6.0
+        #define HZ_GLOW_W 110.0
+        #define RIM_GLOW_W 55.0
+        #define GLOW_DECAY 55.0
+        #define STAR_GRID 80.0
+        #define DUST_GRID 150.0
+        #define REF_H 941.0
+        #define GRAIN 0.012
+        #define VIGNETTE 0.95
+        const vec3 BASE_LUMA = vec3(0.00006, 0.00007, 0.0001);
+        const mat2 ROT = mat2(0.80, 0.60, -0.60, 0.80);
+        float hash21(vec2 p){ vec3 p3=fract(vec3(p.xyx)*0.1031); p3+=dot(p3,p3.yzx+33.33); return fract((p3.x+p3.y)*p3.z); }
+        vec2 hash22(vec2 p){ vec3 p3=fract(vec3(p.xyx)*vec3(0.1031,0.1030,0.0973)); p3+=dot(p3,p3.yzx+33.33); return fract((p3.xx+p3.yz)*p3.zy); }
+        float gnoise(vec2 p){ vec2 i=floor(p),f=fract(p); vec2 u=f*f*f*(f*(f*6.0-15.0)+10.0); float a=dot(hash22(i)*2.0-1.0,f); float b=dot(hash22(i+vec2(1,0))*2.0-1.0,f-vec2(1,0)); float c=dot(hash22(i+vec2(0,1))*2.0-1.0,f-vec2(0,1)); float d=dot(hash22(i+vec2(1,1))*2.0-1.0,f-vec2(1,1)); return mix(mix(a,b,u.x),mix(c,d,u.x),u.y)*0.5+0.5; }
+        float fbm(vec2 p,int oct){ float s=0.0,a=0.5,n=0.0; for(int i=0;i<6;i++){ if(i>=oct) break; s+=a*gnoise(p); n+=a; a*=0.5; p=ROT*p*2.03; } return s/n; }
+        float horizon(float xn,float t,float hBase){ float k=xn<0.0?0.172:0.140; float e=smoothstep(0.10,1.0,abs(xn)); return hBase+k*e+(fbm(vec2(xn*1.7+t*0.02,2.3),3)-0.5)*0.04*(0.25+e); }
+        vec3 skyColor(vec2 uv,vec2 p,vec2 mP,float pR,float pCy){
+          vec2 c=p-vec2(0.0,pCy)-(uMouse-0.5)*0.035; float d=length(c); float dd=d-pR; vec3 col=vec3(0.0);
+          float ang=atan(c.y,c.x); float rimI=clamp(0.5+0.5*cos(ang-atan(mP.y-pCy,mP.x)),0.0,1.0);
+          rimI=0.12+0.88*pow(rimI,1.45); rimI*=0.92+0.16*gnoise(vec2(cos(ang),sin(ang))*2.0+1.3);
+          float out_=smoothstep(pR-0.0015,pR+0.0015,d);
+          float rim=exp(-pow(dd*RIM_SHARP,2.0))*3.2+exp(-pow(dd*RIM_SOFT,2.0))*0.32;
+          float halo=exp(-max(dd,0.0)*HALO_FAST)*0.016+exp(-max(dd,0.0)*HALO_SLOW)*0.002;
+          col+=vec3(0.92,0.95,1.0)*(rim*rimI*(1.0+0.06*sin(uTime*1.3))+halo*(0.4+rimI)*out_*(1.0+0.25*sin(uTime*0.9)));
+          float inside=1.0-out_; float limb=exp(-max(-dd,0.0)*38.0);
+          col+=vec3(0.7,0.76,0.9)*inside*(limb*0.024*rimI+fbm(c*5.0+3.0,4)*0.0038*(0.4+limb));
+          float mask=smoothstep(pR*1.05,pR*1.3,d)*smoothstep(0.42,0.60,uv.y);
+          vec2 sp=(p*(1.0-uScroll*0.18)-(uMouse-0.5)*0.06)*STAR_GRID; vec2 ip=floor(sp),fp=fract(sp); float h=hash21(ip);
+          float pa=smoothstep(0.9965,0.998,h); vec2 o=hash22(ip+3.7)*0.6+0.2; float tw=0.6+0.4*sin(uTime*1.6+h*90.0);
+          col+=vec3(0.85,0.9,1.0)*pa*exp(-dot(fp-o,fp-o)*300.0)*tw*(0.3+0.7*h)*0.6*mask;
+          return col;
+        }
+        float swell(vec2 q){ vec2 b=q*vec2(0.30,0.45); vec2 r=q+(vec2(fbm(b+vec2(0.0,uTime*0.05),3),fbm(b+vec2(5.2,1.3-uTime*0.04),3))-0.5)*2.2; return fbm(vec2(r.x*0.22,r.y*0.9),4); }
+        float fil(vec2 r,vec2 fr,float wpx,float off,float amp){ float n=gnoise(vec2(r.x*fr.x+off*3.1,r.y*fr.y+uTime*0.05*(1.0+off*0.3)))-0.5; float fw=max(fwidth(n),1e-4); float px=abs(n)/fw/(wpx*uRes.y/REF_H); float ln=exp(-px*px); float dens=1.0-smoothstep(0.012,0.06,fw); float v=smoothstep(0.15,0.85,gnoise(vec2(r.x*0.5+off,r.y*0.8+off*2.0))); return ln*dens*amp*(0.04+0.96*v*v); }
+        float filaments(vec2 q){ vec2 w=q*vec2(0.4,0.9); vec2 wp=vec2(gnoise(w),gnoise(w+7.1))-0.5; vec2 qs=vec2(q.x+q.y*0.55,q.y); float f=0.0; f+=fil(q+wp*0.9,vec2(0.10,1.3),0.9,0.0,0.95); f+=fil(q+wp*0.8,vec2(0.28,3.6),0.8,3.0,0.80); f+=fil(q+wp*0.6,vec2(0.70,9.0),0.7,6.0,0.60); f+=fil(q+wp*0.7,vec2(0.20,2.2),0.8,9.0,0.70); f+=fil(qs+wp*0.8,vec2(0.12,1.7),0.8,12.0,0.80); return f; }
+        vec3 waterColor(vec2 p,float xn,float w,vec2 mP,float pR){
+          float zz=1.0/(max(w,0.0)*3.0+0.04); vec2 q=vec2(p.x*zz*0.5,zz*0.55+uScroll*1.8); float h=swell(q);
+          vec2 g=vec2(dFdx(h),dFdy(h))*uRes/300.0; g/=(1.0+length(g)*2.0); vec3 n=normalize(vec3(-g.x,-g.y,0.42));
+          vec3 L=normalize(vec3(-p.x*0.6,0.85,0.6)); vec3 Hv=normalize(L+vec3(0.0,0.0,1.0));
+          float detailFade=smoothstep(0.0,0.03,w); float spec=pow(max(dot(n,Hv),0.0),46.0)*detailFade;
+          float crest=filaments(q)*1.5*smoothstep(0.004,0.05,w); float body=smoothstep(0.3,0.8,h)*detailFade;
+          float m=(0.04+0.96*exp(-w*4.0))*(0.30+0.70*exp(-xn*xn*1.8))*(0.45+1.20*pow(h,1.6))*(1.00+0.90*exp(-pow((p.x-mP.x)*2.2,2.0)));
+          vec3 wc=vec3(crest+spec*0.3+body*0.015)*m;
+          float ex=exp(-pow((abs(p.x)-pR*0.99)*9.0,2.0)); float sn=gnoise(vec2(p.x*4.0,w*16.0+uTime*0.3));
+          float st=ex*exp(-w*3.2)*smoothstep(0.35,0.8,sn+0.1)*(0.15+3.0*min(crest,1.0))*smoothstep(0.0,0.03,w);
+          wc+=vec3(1.0)*st*2.0+vec3(0.8,0.86,1.0)*pow(h,3.0)*0.035*m;
+          return wc;
+        }
+        vec3 post(vec3 col,vec2 uv){
+          col*=1.05; col=clamp((col*(2.51*col+0.03))/(col*(2.43*col+0.59)+0.14),0.0,1.0);
+          vec2 dir=uv-0.5; col*=1.0-dot(dir,dir)*VIGNETTE;
+          col=pow(col,vec3(1.0/2.2)); col*=vec3(0.985,0.995,1.012);
+          col+=(hash21(gl_FragCoord.xy+uSeed)-0.5)*GRAIN;
+          return col;
+        }
+        void main(){
+          vec2 uv=gl_FragCoord.xy/uRes; float ar=uRes.x/uRes.y; vec2 p=vec2((uv.x-0.5)*ar,uv.y);
+          float xn=(uv.x-0.5)*2.0; vec2 mP=vec2((uMouse.x-0.5)*ar,uMouse.y);
+          // Real scroll-driven eclipse rise & camera fly-in!
+          float pR = 0.378 + uScroll * 0.16;
+          float pCy = 0.462 + uScroll * 0.14;
+          float hBase = 0.395 - uScroll * 0.12;
+          float H=horizon(xn,uTime,hBase); float w=H-uv.y; float below=smoothstep(-0.003,0.004,w); float above=1.0-below;
+          float under=1.0-0.55*exp(-pow(p.x/(pR*0.85),2.0))*exp(-w*2.2);
+          vec3 col=BASE_LUMA;
+          if(above>0.0) col+=skyColor(uv,p,mP,pR,pCy)*above;
+          if(w>-0.010) col+=waterColor(p,xn,w,mP,pR)*below*0.5*under;
+          float rb=exp(-pow((abs(p.x)-pR)*20.0,2.0))*exp(-pow(w*RIM_GLOW_W,2.0));
+          col+=vec3(rb*1.6);
+          fragColor=vec4(post(col,uv),1.0);
+        }`;
+
+        function compile(type, src) {
+          const s = gl.createShader(type);
+          gl.shaderSource(s, src);
+          gl.compileShader(s);
+          if (!gl.getShaderParameter(s, gl.COMPILE_STATUS)) throw new Error("shader");
+          return s;
+        }
+        let prog, U;
+        try {
+          prog = gl.createProgram();
+          gl.attachShader(prog, compile(gl.VERTEX_SHADER, VS));
+          gl.attachShader(prog, compile(gl.FRAGMENT_SHADER, FS));
+          gl.linkProgram(prog);
+          if (!gl.getProgramParameter(prog, gl.LINK_STATUS)) throw new Error("link");
+          gl.useProgram(prog);
+          U = {
+            uRes: gl.getUniformLocation(prog, "uRes"),
+            uTime: gl.getUniformLocation(prog, "uTime"),
+            uMouse: gl.getUniformLocation(prog, "uMouse"),
+            uSeed: gl.getUniformLocation(prog, "uSeed"),
+            uScroll: gl.getUniformLocation(prog, "uScroll"),
+          };
+        } catch { return; }
+
+        const size = [1, 1];
+        let sm = [0.5, 0.5], tm = [0.5, 0.5], t = 0, seedN = 0, last = performance.now(), rafId = 0, inView = true;
+
+        function resizeGL() {
+          const dpr = Math.min(1.75, devicePixelRatio || 1);
+          const r = glCanvas.getBoundingClientRect();
+          size[0] = Math.max(2, Math.round(r.width * dpr));
+          size[1] = Math.max(2, Math.round(r.height * dpr));
+          glCanvas.width = size[0]; glCanvas.height = size[1];
+        }
+        resizeGL();
+        addEventListener("resize", resizeGL);
+        addEventListener("pointermove", (e) => {
+          tm[0] = Math.min(1, Math.max(0, e.clientX / innerWidth));
+          tm[1] = Math.min(1, Math.max(0, 1 - e.clientY / innerHeight));
+        }, { passive: true });
+
+        function loop(now) {
+          rafId = 0;
+          if (document.hidden || !inView) return;
+          const dt = Math.min(0.05, (now - last) / 1000);
+          last = now;
+          if (!reduced) t += dt;
+          sm[0] += (tm[0] - sm[0]) * 0.05;
+          sm[1] += (tm[1] - sm[1]) * 0.05;
+          gl.viewport(0, 0, size[0], size[1]);
+          gl.uniform2f(U.uRes, size[0], size[1]);
+          gl.uniform1f(U.uTime, t * 0.55);
+          gl.uniform2f(U.uMouse, sm[0], sm[1]);
+          gl.uniform1f(U.uSeed, (seedN++ % 64) * 17.0);
+          gl.uniform1f(U.uScroll, heroScrollNorm);
+          gl.drawArrays(gl.TRIANGLES, 0, 3);
+          if (!reduced) rafId = requestAnimationFrame(loop);
+        }
+        function sync() {
+          if (document.hidden || !inView) { if (rafId) { cancelAnimationFrame(rafId); rafId = 0; } return; }
+          if (!rafId) { last = performance.now(); rafId = requestAnimationFrame(loop); }
+        }
+        new IntersectionObserver((es) => { inView = es[0].isIntersecting; sync(); }, { threshold: 0.01 }).observe(glCanvas);
+        document.addEventListener("visibilitychange", sync);
+        sync();
+      })();
+    </script>
+  </body>
+</html>
