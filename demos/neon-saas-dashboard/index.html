@@ -1,0 +1,72 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>ARKHIM Cloud · AI Agent Telemetry</title>
+    <link rel="stylesheet" href="./styles.css" />
+  </head>
+  <body>
+    <div class="shell">
+      <aside class="rail">
+        <div class="brand">ARKHIM <span>CLOUD</span></div>
+        <nav class="menu">
+          <button class="m-item active" data-tab="overview">Overview</button>
+          <button class="m-item" data-tab="agents">Fleet (12)</button>
+          <button class="m-item" data-tab="traces">Live Traces</button>
+          <button class="m-item" data-tab="billing">Spend Guard</button>
+        </nav>
+        <div class="rail-foot">
+          <div class="pill-live">● CLUSTER HEALTHY</div>
+        </div>
+      </aside>
+
+      <main class="main">
+        <header class="topbar">
+          <div>
+            <h1>Agent Telemetry</h1>
+            <p class="sub">Real-time throughput, latency &amp; autonomous fleet state</p>
+          </div>
+          <div class="actions">
+            <span class="state-chip" id="deploy-state">STATE: IDLE</span>
+            <button class="cta-btn" id="deploy-agent-btn">Deploy Agent</button>
+          </div>
+        </header>
+
+        <section class="kpi-row">
+          <article class="kpi-card">
+            <span class="k-label">ACTIVE AGENTS</span>
+            <strong class="k-val" id="kpi-agents">12</strong>
+            <span class="k-delta">+3 this hour</span>
+          </article>
+          <article class="kpi-card">
+            <span class="k-label">TOKENS / MIN</span>
+            <strong class="k-val" id="kpi-tpm">48.2k</strong>
+            <span class="k-delta">94% cache hit</span>
+          </article>
+          <article class="kpi-card">
+            <span class="k-label">P95 LATENCY</span>
+            <strong class="k-val" id="kpi-lat">312ms</strong>
+            <span class="k-delta">-18ms vs avg</span>
+          </article>
+          <article class="kpi-card">
+            <span class="k-label">SESSION SPEND</span>
+            <strong class="k-val" id="kpi-cost">$0.042</strong>
+            <span class="k-delta">under $2.00 cap</span>
+          </article>
+        </section>
+
+        <section class="chart-card">
+          <div class="chart-head">
+            <span class="k-label">LIVE TOKEN THROUGHPUT (60 FPS)</span>
+            <span class="k-delta" id="chart-meta">STREAMING</span>
+          </div>
+          <canvas id="telemetry-chart"></canvas>
+        </section>
+      </main>
+    </div>
+
+    <script src="./state-machine.js"></script>
+    <script src="./app.js"></script>
+  </body>
+</html>

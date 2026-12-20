@@ -1,0 +1,54 @@
+name: Release Windows Desktop Installer
+
+on:
+  push:
+    tags:
+      - "v*"
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+jobs:
+  build-windows:
+    runs-on: windows-latest
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Setup Node.js 22
+        uses: actions/setup-node@v4
+        with:
+          node-version: "22"
+          cache: "npm"
+
+      - name: Install dependencies
+        run: npm ci
+
+      - name: Run formatting & unit test suite
+        run: npm run check
+
+      - name: Run live Electron GUI E2E smoke test
+        run: npm run test:e2e
+
+      - name: Build & sign Windows NSIS installer + auto-update manifest
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+          # Optional Windows EV / Authenticode certificate secrets (base64 PFX + password):
+          # Add WIN_CSC_LINK and WIN_CSC_KEY_PASSWORD in GitHub Repo Settings -> Secrets -> Actions.
+          CSC_LINK: ${{ secrets.WIN_CSC_LINK }}
+          CSC_KEY_PASSWORD: ${{ secrets.WIN_CSC_KEY_PASSWORD }}
+        run: npx electron-builder --config packaging/arkhim-dive-builder.json --win --publish always
+
+      - name: Verify packaged ARKHIM.exe with live E2E
+        run: node scripts/e2e-electron.js --exe dist/win-unpacked/ARKHIM.exe
+
+      - name: Upload build artifacts
+        uses: actions/upload-artifact@v4
+        with:
+          name: arkhim-windows-installer
+          path: |
+            dist/*.exe
+            dist/*.exe.blockmap
+            dist/*.zip
+            dist/latest.yml

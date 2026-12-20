@@ -1,0 +1,10 @@
+name = "arkhim-credits-gateway"
+main = "worker.js"
+compatibility_date = "2026-01-01"
+
+[[kv_namespaces]]
+binding = "ARKHIM_USERS"
+id = "REPLACE_WITH_YOUR_CLOUDFLARE_KV_ID"
+
+[vars]
+SITE_URL = "https://arkhim.dev"
