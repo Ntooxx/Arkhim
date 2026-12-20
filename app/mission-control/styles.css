@@ -1975,7 +1975,10 @@ webview.visible {
   transform: translateX(0);
 }
 .drawer.wide {
-  width: min(820px, 76vw);
+  width: min(1080px, 84vw);
+}
+.drawer.full {
+  width: min(1480px, 95vw);
 }
 .drawer-head {
   padding: 14px 16px;
@@ -2054,18 +2057,23 @@ webview.visible {
 }
 .code-editor {
   width: 100%;
-  min-height: 54vh;
+  min-height: 68vh;
   background: #020203;
   color: #ffffff;
   border: 1px solid var(--line-strong);
   border-radius: 8px;
-  padding: 12px;
+  padding: 14px;
   font-family: var(--mono);
-  font-size: 11.5px;
-  line-height: 1.5;
+  font-size: 13px;
+  line-height: 1.55;
   resize: vertical;
   outline: none;
   tab-size: 2;
+}
+.drawer .CodeMirror {
+  height: 68vh !important;
+  font-size: 13px;
+  line-height: 1.55;
 }
 .diff-add {
   color: #d4d4d8;
@@ -2137,6 +2145,104 @@ webview.visible {
 .arkhim-toast.show {
   opacity: 1;
   transform: translateY(0);
+}
+.chat-model-bar {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  margin-bottom: 6px;
+  flex-wrap: wrap;
+}
+.chat-model-select {
+  flex: 1;
+  min-width: 190px;
+  max-width: 310px;
+  background: #09090c;
+  color: #f4f4f5;
+  border: 1px solid var(--line-strong);
+  border-radius: 7px;
+  padding: 5px 9px;
+  font-family: var(--mono);
+  font-size: 11px;
+  outline: none;
+  cursor: pointer;
+}
+.chat-model-select:focus {
+  border-color: rgba(255, 255, 255, 0.5);
+}
+.chat-quota-group {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+}
+.plans-modal-backdrop {
+  position: fixed;
+  inset: 0;
+  z-index: 90;
+  background: rgba(2, 3, 6, 0.82);
+  backdrop-filter: blur(8px);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  padding: 20px;
+}
+.plans-modal-card {
+  width: min(860px, 94vw);
+  max-height: 88vh;
+  overflow-y: auto;
+  background: #07080c;
+  border: 1px solid var(--line-strong);
+  border-radius: 14px;
+  padding: 20px;
+  display: flex;
+  flex-direction: column;
+  gap: 16px;
+  box-shadow: 0 28px 80px rgba(0, 0, 0, 0.9);
+}
+.plans-modal-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+}
+.plans-quota-summary {
+  display: grid;
+  grid-template-columns: repeat(3, 1fr);
+  gap: 12px;
+  padding: 12px 14px;
+  background: #0b0c12;
+  border: 1px solid var(--line);
+  border-radius: 10px;
+}
+.plans-tier-grid {
+  display: grid;
+  grid-template-columns: repeat(3, 1fr);
+  gap: 12px;
+}
+.plans-tier-card {
+  background: #0b0c12;
+  border: 1px solid var(--line);
+  border-radius: 10px;
+  padding: 14px;
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+}
+.plans-tier-price {
+  font-size: 24px;
+  font-weight: 300;
+  color: #ffffff;
+}
+.plans-tier-price small {
+  font-size: 12px;
+  color: #a1a1aa;
+}
+.plans-tier-desc {
+  font-size: 11.5px;
+  line-height: 1.5;
+  color: #a1a1aa;
+  flex: 1;
 }
 .arkhim-toast.error {
   border-color: rgba(244, 63, 94, 0.65);

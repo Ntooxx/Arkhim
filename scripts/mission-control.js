@@ -35,11 +35,12 @@ app.whenReady().then(async () => {
     process.argv.includes("--e2e-smoke") ||
     process.env.ARKHIM_E2E_SMOKE === "1";
   const isCaptureShots = process.argv.includes("--capture-shots");
+  const isRecordDemo = process.argv.includes("--record-demo");
   const rawArgs = process.argv.slice(app.isPackaged ? 1 : 2);
   const args = rawArgs.filter((a) => !a.startsWith("-"));
 
   const store =
-    isE2eSmoke || isCaptureShots
+    isE2eSmoke || isCaptureShots || isRecordDemo
       ? new MissionStore({
           dir: path.join(
             os.tmpdir(),
@@ -755,6 +756,131 @@ app.whenReady().then(async () => {
 
     await collector.stop();
     app.exit(0);
+    return;
+  }
+
+  if (isRecordDemo) {
+    const { spawn } = require("node:child_process");
+    const outVideo = path.join(
+      __dirname,
+      "..",
+      "website",
+      "arkhim-live-demo-hd.mp4",
+    );
+    win.setBounds({ x: 80, y: 60, width: 1600, height: 900 });
+    win.show();
+    win.focus();
+    win.setAlwaysOnTop(true);
+    await new Promise((r) => setTimeout(r, 900));
+
+    const b = win.getBounds();
+    const w = b.width - (b.width % 2);
+    const h = b.height - (b.height % 2);
+    const ff = spawn(
+      "ffmpeg",
+      [
+        "-y",
+        "-f",
+        "gdigrab",
+        "-framerate",
+        "60",
+        "-offset_x",
+        String(b.x),
+        "-offset_y",
+        String(b.y),
+        "-video_size",
+        `${w}x${h}`,
+        "-i",
+        "desktop",
+        "-vf",
+        "scale=1920:1080:flags=lanczos,format=yuv420p",
+        "-c:v",
+        "libx264",
+        "-preset",
+        "veryfast",
+        "-crf",
+        "17",
+        "-movflags",
+        "+faststart",
+        outVideo,
+      ],
+      { stdio: ["pipe", "ignore", "pipe"] },
+    );
+
+    const wait = (ms) => new Promise((r) => setTimeout(r, ms));
+    try {
+      // 1. Live WebGL Splash (2.2s)
+      await wait(2200);
+
+      // 2. Enter Harness -> Spatial Neural Map on real Arkhim repo
+      await win.webContents.executeJavaScript(`(async () => {
+        document.getElementById("btn-enter-harness")?.click();
+        await window.mission.openProjectPath(${JSON.stringify(path.join(__dirname, ".."))});
+        document.getElementById("btn-layout-arch")?.click();
+      })()`);
+      await wait(3800);
+
+      // 3. Orbital 3D Synth + Live 60 FPS 0-Token Tuner (animate sliders!)
+      await win.webContents.executeJavaScript(`(async () => {
+        document.getElementById("btn-layout-build")?.click();
+        await window.mission.openProjectPath(${JSON.stringify(path.join(__dirname, "..", "demos", "orbital-3d-synth"))});
+      })()`);
+      await wait(1600);
+      await win.webContents.executeJavaScript(`(async () => {
+        document.getElementById("btn-tune")?.click();
+        await new Promise((r) => setTimeout(r, 500));
+        const sliders = Array.from(document.querySelectorAll('input[type="range"]')).slice(0, 3);
+        for (const s of sliders) {
+          const min = Number(s.min || 0);
+          const max = Number(s.max || 100);
+          const mid = (min + max) / 2;
+          for (let step = 0; step <= 18; step++) {
+            const val = min + (max - min) * (0.2 + 0.6 * Math.sin((step / 18) * Math.PI));
+            s.value = String(val);
+            s.dispatchEvent(new Event("input", { bubbles: true }));
+            await new Promise((r) => setTimeout(r, 45));
+          }
+          s.value = String(mid);
+          s.dispatchEvent(new Event("change", { bubbles: true }));
+        }
+      })()`);
+      await wait(900);
+
+      // 4. Behavior Mode on neon-saas-dashboard
+      await win.webContents.executeJavaScript(`(async () => {
+        await window.mission.openProjectPath(${JSON.stringify(path.join(__dirname, "..", "demos", "neon-saas-dashboard"))});
+        document.getElementById("btn-map-behavior")?.click();
+      })()`);
+      await wait(2800);
+
+      // 5. Runs & Swarm -> Memory -> Ship & Git
+      await win.webContents.executeJavaScript(
+        `document.querySelector('.nav-item[data-view="runs"]')?.click()`,
+      );
+      await wait(2200);
+      await win.webContents.executeJavaScript(
+        `document.querySelector('.nav-item[data-view="memory"]')?.click()`,
+      );
+      await wait(2000);
+      await win.webContents.executeJavaScript(
+        `document.querySelector('.nav-item[data-view="ship"]')?.click()`,
+      );
+      await wait(2200);
+    } finally {
+      win.setAlwaysOnTop(false);
+      await new Promise((resolve) => {
+        ff.once("close", resolve);
+        try {
+          ff.stdin.write("q\n");
+          ff.stdin.end();
+        } catch {
+          ff.kill("SIGINT");
+        }
+        setTimeout(resolve, 4000);
+      });
+      await collector.stop();
+      app.exit(0);
+    }
     return;
   }
 

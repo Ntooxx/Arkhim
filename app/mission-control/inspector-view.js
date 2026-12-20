@@ -344,12 +344,19 @@
           paneDiff.style.display = which === "diff" ? "block" : "none";
           btnSaveCode.style.display = which === "edit" ? "inline-flex" : "none";
           if (which === "edit") {
+            if (
+              !drawer.classList.contains("wide") &&
+              !drawer.classList.contains("full")
+            ) {
+              drawer.classList.add("wide");
+              btnWidenDrawer.textContent = "Full";
+            }
             ensureCodeMirror();
             if (activeCmEditor) {
               setTimeout(() => {
                 activeCmEditor.refresh();
                 activeCmEditor.focus();
-              }, 20);
+              }, 240);
             } else {
               editorArea?.focus();
             }
@@ -379,13 +386,21 @@
     }
 
     btnWidenDrawer.onclick = () => {
-      const wide = drawer.classList.toggle("wide");
-      btnWidenDrawer.textContent = wide ? "Compact" : "Widen";
-      if (activeCmEditor) setTimeout(() => activeCmEditor.refresh(), 220);
+      if (drawer.classList.contains("full")) {
+        drawer.classList.remove("full", "wide");
+        btnWidenDrawer.textContent = "Widen";
+      } else if (drawer.classList.contains("wide")) {
+        drawer.classList.remove("wide");
+        drawer.classList.add("full");
+        btnWidenDrawer.textContent = "Compact";
+      } else {
+        drawer.classList.add("wide");
+        btnWidenDrawer.textContent = "Full";
+      }
+      if (activeCmEditor) setTimeout(() => activeCmEditor.refresh(), 240);
     };
     document.getElementById("btn-close-drawer").onclick = () => {
-      drawer.classList.remove("open");
-      drawer.classList.remove("wide");
+      drawer.classList.remove("open", "wide", "full");
       btnWidenDrawer.textContent = "Widen";
       map.selectedNodeId = null;
       activeCmEditor = null;

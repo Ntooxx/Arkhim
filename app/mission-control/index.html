@@ -617,6 +617,77 @@
                         ✕
                       </button>
                     </div>
+                    <div class="chat-model-bar" id="chat-model-bar">
+                      <select
+                        id="chat-model-select"
+                        class="chat-model-select"
+                        title="Select AI model for chat (synced with Settings)"
+                      >
+                        <optgroup label="ARKHIM LIGHT ($5 1st mo · $8/mo)">
+                          <option value="deepseek/deepseek-v4.1-flash-1214">
+                            DeepSeek V4.1 Flash (Eco · 1M)
+                          </option>
+                          <option value="qwen/qwen4-35b-a3b">
+                            Qwen4 35B A3B (Fast · 1M)
+                          </option>
+                          <option value="mistralai/mistral-5-flash">
+                            Mistral 5 Flash (1M)
+                          </option>
+                          <option value="meta/muse-glimmer-1.5">
+                            Muse Glimmer 1.5 (1M)
+                          </option>
+                        </optgroup>
+                        <optgroup label="ARKHIM SUN ($10 1st mo · $12/mo)">
+                          <option value="~anthropic/claude-sonnet-latest">
+                            Claude Sonnet Latest (1M)
+                          </option>
+                          <option value="google/gemini-helium">
+                            Gemini Helium (1M)
+                          </option>
+                          <option value="z-ai/glm-5.4">GLM 5.4 (1M)</option>
+                          <option value="minimax/minimax-m4">
+                            MiniMax M4 (1M)
+                          </option>
+                          <option value="~moonshotai/kimi-pro-latest">
+                            Kimi Pro Latest (1M)
+                          </option>
+                        </optgroup>
+                        <optgroup label="ARKHIM ECLIPSE ($20/mo · Frontier)">
+                          <option value="~anthropic/claude-opus-latest">
+                            Claude Opus Latest (1M)
+                          </option>
+                          <option value="~google/gemini-neon-latest">
+                            Gemini Neon Latest (1M)
+                          </option>
+                          <option value="~google/gemini-carbon-latest">
+                            Gemini Carbon Latest (1M)
+                          </option>
+                          <option value="openai/gpt-6.3-astra">
+                            GPT-6.3 Astra (Frontier)
+                          </option>
+                        </optgroup>
+                        <optgroup label="FREE FALLBACK">
+                          <option value="prime-intellect/intellect-4:free">
+                            Intellect 4 (Free · Auto-Fallback)
+                          </option>
+                        </optgroup>
+                      </select>
+                      <div class="chat-quota-group">
+                        <span
+                          class="pill-tag"
+                          id="chat-quota-pill"
+                          title="Active plan &amp; daily/weekly quota"
+                          >BYOK · 64k ctx</span
+                        >
+                        <button
+                          class="btn sm"
+                          id="btn-open-plans"
+                          title="View plans, models, quota resets &amp; context limit"
+                        >
+                          Plans &amp; Quota
+                        </button>
+                      </div>
+                    </div>
                     <div class="attach-row" id="attach-row"></div>
                     <input
                       id="media-file-input"
@@ -2046,6 +2117,108 @@ Ready. Choose a package above or type any package name to install.</pre>
       </div>
       <div class="drawer-body" id="drawer-body"></div>
     </aside>
+
+    <!-- ================= PLANS, QUOTA & CONTEXT MODAL ================= -->
+    <div class="plans-modal-backdrop" id="plans-modal" style="display: none">
+      <div class="plans-modal-card">
+        <div class="plans-modal-head">
+          <div>
+            <div class="card-eyebrow">
+              ARKHIM CLOUD · SUBSCRIPTIONS &amp; QUOTA
+            </div>
+            <div class="card-title" style="margin-top: 2px">
+              Models, Daily/Weekly Resets &amp; Context Cap
+            </div>
+          </div>
+          <button class="btn sm" id="btn-close-plans">✕</button>
+        </div>
+        <div class="plans-quota-summary" id="plans-quota-summary">
+          <div>
+            <div class="kpi-label">ACTIVE PLAN</div>
+            <div
+              id="plans-active-tier"
+              style="font-size: 14px; font-weight: 600"
+            >
+              BYOK / Local
+            </div>
+          </div>
+          <div>
+            <div class="kpi-label">DAILY / WEEKLY QUOTA</div>
+            <div
+              id="plans-reset-info"
+              style="
+                font-family: var(--mono);
+                font-size: 11.5px;
+                color: #d4d4d8;
+              "
+            >
+              Auto-fallback to Free models enabled
+            </div>
+          </div>
+          <div>
+            <div class="kpi-label">CONTEXT LIMIT</div>
+            <select
+              id="plans-ctx-select"
+              class="field"
+              style="width: 130px; padding: 4px 8px; font-size: 11.5px"
+            >
+              <option value="32000">32k tokens</option>
+              <option value="64000" selected>64k (Default)</option>
+              <option value="128000">128k tokens</option>
+              <option value="256000">256k (Eclipse)</option>
+            </select>
+          </div>
+        </div>
+        <div class="plans-tier-grid">
+          <div class="plans-tier-card">
+            <div class="card-eyebrow">LIGHT · $5 1ST MO, THEN $8/MO</div>
+            <div class="plans-tier-price">$5 <small>→ $8/mo</small></div>
+            <div class="plans-tier-desc">
+              DeepSeek V4.1 Flash, Qwen4 35B, Mistral 5 Flash, Muse Glimmer 1.5.
+              $3/mo cap ($0.25/day · $0.75/wk) + Free fallback.
+            </div>
+            <a
+              class="btn primary sm"
+              href="https://buy.stripe.com/9B67sLaPF9Ro4uq74314406?prefilled_promo_code=LIGHT5"
+              target="_blank"
+              rel="noreferrer"
+              >Subscribe Light (LIGHT5)</a
+            >
+          </div>
+          <div class="plans-tier-card">
+            <div class="card-eyebrow">SUN · $10 1ST MO, THEN $12/MO</div>
+            <div class="plans-tier-price">$10 <small>→ $12/mo</small></div>
+            <div class="plans-tier-desc">
+              Everything in Light + Claude Sonnet Latest, Gemini Helium, GLM
+              5.4, MiniMax M4, Kimi Pro. $5.50/mo cap ($0.50/day · $1.40/wk) +
+              Swarm.
+            </div>
+            <a
+              class="btn primary sm"
+              href="https://buy.stripe.com/fZu00j0b1d3A9OK74314407?prefilled_promo_code=SUN10"
+              target="_blank"
+              rel="noreferrer"
+              >Subscribe Sun (SUN10)</a
+            >
+          </div>
+          <div class="plans-tier-card">
+            <div class="card-eyebrow">ECLIPSE · ALL FRONTIER</div>
+            <div class="plans-tier-price">$20 <small>/mo</small></div>
+            <div class="plans-tier-desc">
+              Claude Opus Latest, Gemini Neon &amp; Carbon Latest, GPT-6.3
+              Astra. $12/mo cap ($1/day · $3/wk) + 128k–256k context.
+            </div>
+            <a
+              class="btn primary sm"
+              href="https://buy.stripe.com/14A28raPFgfM5yu2NN14405"
+              target="_blank"
+              rel="noreferrer"
+              >Subscribe Eclipse</a
+            >
+          </div>
+        </div>
+      </div>
+    </div>
 
     <!-- ================= LIVE TOAST ================= -->
     <div class="arkhim-toast" id="arkhim-toast">Saved to runtime</div>

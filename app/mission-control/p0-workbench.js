@@ -590,10 +590,15 @@
   function mountGitProPanel() {
     const shipView = document.getElementById("view-ship");
     if (!shipView || document.getElementById("p0-git-pro")) return;
-    const container = shipView.querySelector(".dash-grid") || shipView;
+    const container =
+      shipView.querySelector(".dash-scroll") ||
+      shipView.querySelector(".dash-grid") ||
+      shipView;
     const panel = document.createElement("div");
-    panel.className = "p0-git-pro";
+    panel.className = "p0-git-pro arkhim-card";
     panel.id = "p0-git-pro";
+    panel.style.cssText =
+      "margin-top:16px;margin-left:auto;width:min(760px,54%);max-width:100%;";
     panel.innerHTML = `
       <div style="display:flex;justify-content:space-between;align-items:center;flex-wrap:wrap;gap:8px">
         <strong style="font-size:13.5px">Branches, Pull, Selective Staging &amp; History</strong>
@@ -757,4 +762,70 @@
       if (e.target === m) m.classList.remove("open");
     });
   });
+
+  // ================= 7. CHAT MODEL PICKER + PLANS & QUOTA MODAL =================
+  function initChatModelAndPlans() {
+    const sel = document.getElementById("chat-model-select");
+    const modelInput = document.getElementById("model-input");
+    const quotaPill = document.getElementById("chat-quota-pill");
+    const modal = document.getElementById("plans-modal");
+    const btnOpen = document.getElementById("btn-open-plans");
+    const btnClose = document.getElementById("btn-close-plans");
+    const ctxSel = document.getElementById("plans-ctx-select");
+    if (!sel) return;
+
+    const ensureOption = (val) => {
+      if (!val) return;
+      const exists = Array.from(sel.options).some((o) => o.value === val);
+      if (!exists) {
+        const opt = document.createElement("option");
+        opt.value = val;
+        opt.textContent = `${val} (Custom)`;
+        sel.appendChild(opt);
+      }
+      sel.value = val;
+    };
+
+    window.mission?.getConfig?.().then((cfg) => {
+      if (cfg?.model) ensureOption(cfg.model);
+    });
+
+    sel.addEventListener("change", async () => {
+      const m = sel.value;
+      if (modelInput) modelInput.value = m;
+      try {
+        await window.mission?.setConfig?.({ model: m });
+      } catch {}
+    });
+
+    modelInput?.addEventListener("change", () => {
+      if (modelInput.value.trim()) ensureOption(modelInput.value.trim());
+    });
+
+    const savedCtx = localStorage.getItem("arkhim_ctx_limit") || "64000";
+    if (ctxSel) {
+      ctxSel.value = savedCtx;
+      if (quotaPill) {
+        quotaPill.textContent = `BYOK · ${Math.round(Number(savedCtx) / 1000)}k ctx`;
+      }
+      ctxSel.addEventListener("change", () => {
+        localStorage.setItem("arkhim_ctx_limit", ctxSel.value);
+        if (quotaPill) {
+          quotaPill.textContent = `BYOK · ${Math.round(Number(ctxSel.value) / 1000)}k ctx`;
+        }
+      });
+    }
+
+    btnOpen?.addEventListener("click", () => {
+      if (modal) modal.style.display = "flex";
+    });
+    btnClose?.addEventListener("click", () => {
+      if (modal) modal.style.display = "none";
+    });
+    modal?.addEventListener("click", (e) => {
+      if (e.target === modal) modal.style.display = "none";
+    });
+  }
+
+  initChatModelAndPlans();
 })();
