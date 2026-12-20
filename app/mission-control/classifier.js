@@ -27,14 +27,18 @@ function classifyZone({ file = "", tool = "", type = "" } = {}) {
     t.includes("arkhim_") ||
     f.includes("mcp") ||
     f.includes("policy.js") ||
-    f.includes("stagnation.js")
+    f.includes("stagnation.js") ||
+    /(^|\/)tools\//.test(f) ||
+    /-tools\.[cm]?[jt]s$/.test(f)
   ) {
     return "mcp";
   }
 
   if (
     kind === "test_run" ||
-    /(^|\/)(test|tests|__tests__|spec|specs|e2e|fixtures?)\//.test(f) ||
+    /(^|\/)(test|tests|__tests__|spec|specs|e2e|fixtures?|benchmark|benchmarks)\//.test(
+      f,
+    ) ||
     /\.(test|spec)\.[cm]?[jt]sx?$/.test(f) ||
     /smoke\.js$/.test(f)
   ) {

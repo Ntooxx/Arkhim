@@ -232,6 +232,11 @@
           (node.events || []).find((e) => e.diff)?.diff || diffRes?.diff || "";
 
         html += `
+          <div style="display:flex;gap:6px;align-items:center;padding:8px 10px;border-radius:8px;background:#0a0a0d;border:1px solid rgba(255,255,255,0.14)">
+            <input id="file-ai-input" class="field" style="flex:1;padding:5px 8px;font-size:11.5px" placeholder="Ask or edit ${escapeHtml(node.file.split("/").pop())}..." />
+            <button class="btn primary sm" id="btn-file-ai-send">Ask / Edit</button>
+            <button class="btn sm" id="btn-file-ai-explain">Explain</button>
+          </div>
           <div style="display:flex;align-items:center;justify-content:space-between;gap:8px">
             <div class="code-tabs">
               <button class="code-tab active" id="tab-code">Code${fullCode ? ` (${fullCode.lines}L)` : ""}</button>
@@ -367,6 +372,44 @@
         tabDiff.onclick = () => showPane("diff");
 
         btnSaveCode.onclick = doSave;
+
+        const fileAiInput = drawerBody.querySelector("#file-ai-input");
+        const btnFileAiSend = drawerBody.querySelector("#btn-file-ai-send");
+        const btnFileAiExplain = drawerBody.querySelector(
+          "#btn-file-ai-explain",
+        );
+        const dispatchFilePrompt = (promptText) => {
+          const mainPrompt = document.getElementById("prompt-input");
+          const mainSend = document.getElementById("btn-send");
+          if (mainPrompt && mainSend) {
+            mainPrompt.value = promptText;
+            mainSend.click();
+            drawer.classList.remove("open", "wide", "full");
+            btnWidenDrawer.textContent = "Widen";
+          }
+        };
+        if (btnFileAiSend && fileAiInput) {
+          const runAsk = () => {
+            const q = fileAiInput.value.trim();
+            if (!q) return;
+            fileAiInput.value = "";
+            dispatchFilePrompt(`In ${node.file}: ${q}`);
+          };
+          btnFileAiSend.onclick = runAsk;
+          fileAiInput.addEventListener("keydown", (e) => {
+            if (e.key === "Enter") {
+              e.preventDefault();
+              runAsk();
+            }
+          });
+        }
+        if (btnFileAiExplain) {
+          btnFileAiExplain.onclick = () => {
+            dispatchFilePrompt(
+              `Explain ${node.file} concisely: its responsibility, key functions/exports, and how it connects to the rest of the project.`,
+            );
+          };
+        }
         editorArea?.addEventListener("keydown", (e) => {
           if ((e.ctrlKey || e.metaKey) && e.key.toLowerCase() === "s") {
             e.preventDefault();
