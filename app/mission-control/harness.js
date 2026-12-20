@@ -2025,6 +2025,8 @@ class AgentHarness extends EventEmitter {
 
     try {
       let completedNaturally = false;
+      let autoNudges = 0;
+      let writeTurns = 0;
       for (let turn = 0; turn < maxTurns; turn++) {
         if (!this.running) break;
         const runSpendSoFar = Math.max(0, this.usage.costUsd - startCost);
@@ -2064,8 +2066,33 @@ class AgentHarness extends EventEmitter {
           ? choice.tool_calls
           : [];
         if (!toolCalls.length) {
+          const looksLikePromise =
+            writeTurns === 0 &&
+            autoNudges < 2 &&
+            turn > 0 &&
+            /\b(i will|i'll|let me|going to|now build|will create|will write|empty workspace|workspace is empty)\b/i.test(
+              finalText,
+            );
+          if (looksLikePromise) {
+            autoNudges++;
+            this.messages.push({
+              role: "user",
+              content:
+                "Do not narrate or announce plans — invoke write_file right now to create the files directly.",
+            });
+            continue;
+          }
           completedNaturally = true;
           break;
+        }
+        if (
+          toolCalls.some((tc) =>
+            ["write_file", "edit_file", "replace_lines"].includes(
+              tc?.function?.name,
+            ),
+          )
+        ) {
+          writeTurns++;
         }
 
         const results = await Promise.all(
