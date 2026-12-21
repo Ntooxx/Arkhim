@@ -1986,6 +1986,31 @@ class AgentHarness extends EventEmitter {
       role: "system",
       content: SYSTEM_PROMPT + skillsBlock + localHint,
     };
+    // Fast surgical context injection for "Fix this runtime error in <file> line <N>"
+    // Avoids dragging 45k+ tokens of old build history into a 1-line bugfix and gives the exact lines immediately!
+    const runtimeErrMatch = String(prompt || "").match(
+      /^Fix this runtime error in ([^\s:]+) line (\d+):/i,
+    );
+    if (runtimeErrMatch) {
+      const errFile = runtimeErrMatch[1];
+      const errLine = Math.max(1, Number(runtimeErrMatch[2]) || 1);
+      try {
+        const { full, rel } = safeResolve(this.workspaceRoot, errFile);
+        if (fs.existsSync(full)) {
+          const all = fs.readFileSync(full, "utf8").split(/\r?\n/);
+          const from = Math.max(1, errLine - 30);
+          const to = Math.min(all.length, errLine + 30);
+          const snippet = all
+            .slice(from - 1, to)
+            .map((l, i) => `${from + i}: ${l}`)
+            .join("\n");
+          // Trim stale multi-turn build history so the fix starts lean (~2k tokens instead of 50k+)
+          this.messages = [this.messages[0]];
+          prompt = `${prompt}\n\n[AUTO-ATTACHED CODE SNIPPET: ${rel} lines ${from}-${to}]\n\`\`\`\n${snippet}\n\`\`\`\nApply the minimal surgical fix directly using replace_lines or edit_file (max 1-2 tool calls).`;
+        }
+      } catch {}
+    }
+
     this.messages.push({ role: "user", content: prompt });
     const agentName =
       this.backend === "local"
@@ -2110,7 +2135,7 @@ class AgentHarness extends EventEmitter {
           previewEmitted = true;
         }
 
-        // Loop / Stagnation Breaker: detect identical repeated tool turns or endless read-only loops after writing files
+        // Loop / Stagnation Breaker: detect identical repeated tool turns OR endless read-only loops (even when writeTurns === 0, e.g. Fix Error!)
         const turnSig = toolCalls
           .map(
             (tc) =>
@@ -2120,12 +2145,17 @@ class AgentHarness extends EventEmitter {
           .join("|");
         const isDuplicateTurn = Boolean(turnSig) && seenTurnSigs.has(turnSig);
         if (turnSig) seenTurnSigs.add(turnSig);
-        const isStuckReadLoop = writeTurns > 0 && noWriteStreak >= 4;
-        if (isDuplicateTurn || isStuckReadLoop) {
-          if (loopWarned) {
+        const isStuckReadLoop =
+          (writeTurns > 0 && noWriteStreak >= 4) ||
+          (writeTurns === 0 && noWriteStreak >= 5);
+        const isHardReadLimit = writeTurns === 0 && noWriteStreak >= 7;
+        if (isDuplicateTurn || isStuckReadLoop || isHardReadLimit) {
+          if (loopWarned || isHardReadLimit) {
             finalText =
               finalText ||
-              "Files written and preview loaded. Stopped automatically to prevent a redundant verification loop.";
+              (writeTurns > 0
+                ? "Files written and preview loaded. Stopped automatically to prevent a redundant verification loop."
+                : "Stopped automatically after repeated read/search turns without an edit to protect your token budget.");
             completedNaturally = true;
             break;
           }
@@ -2201,7 +2231,9 @@ class AgentHarness extends EventEmitter {
           this.messages.push({
             role: "user",
             content:
-              "Stop repeating read/check tool calls — your files are already written. Call set_preview({ html_file: 'index.html' }) once if needed and finish with a short final reply NOW.",
+              writeTurns > 0
+                ? "Stop repeating read/check tool calls — your files are already written. Call set_preview({ html_file: 'index.html' }) once if needed and finish with a short final reply NOW."
+                : "Stop calling read_file or search_files — you already have enough context. Apply the fix RIGHT NOW using edit_file or replace_lines, then stop.",
           });
         }
         // If capture_preview snapped a live viewport frame, inject it right away as a vision turn!
