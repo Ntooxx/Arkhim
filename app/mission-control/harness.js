@@ -2027,6 +2027,10 @@ class AgentHarness extends EventEmitter {
       let completedNaturally = false;
       let autoNudges = 0;
       let writeTurns = 0;
+      let previewEmitted = false;
+      let noWriteStreak = 0;
+      let loopWarned = false;
+      const seenTurnSigs = new Set();
       for (let turn = 0; turn < maxTurns; turn++) {
         if (!this.running) break;
         const runSpendSoFar = Math.max(0, this.usage.costUsd - startCost);
@@ -2093,6 +2097,38 @@ class AgentHarness extends EventEmitter {
           )
         ) {
           writeTurns++;
+          noWriteStreak = 0;
+        } else {
+          noWriteStreak++;
+        }
+        if (
+          toolCalls.some((tc) =>
+            ["set_preview", "start_server"].includes(tc?.function?.name),
+          )
+        ) {
+          previewEmitted = true;
+        }
+
+        // Loop / Stagnation Breaker: detect identical repeated tool turns or endless read-only loops after writing files
+        const turnSig = toolCalls
+          .map(
+            (tc) =>
+              `${tc?.function?.name || ""}:${String(tc?.function?.arguments || "").slice(0, 160)}`,
+          )
+          .sort()
+          .join("|");
+        const isDuplicateTurn = Boolean(turnSig) && seenTurnSigs.has(turnSig);
+        if (turnSig) seenTurnSigs.add(turnSig);
+        const isStuckReadLoop = writeTurns > 0 && noWriteStreak >= 4;
+        if (isDuplicateTurn || isStuckReadLoop) {
+          if (loopWarned) {
+            finalText =
+              finalText ||
+              "Files written and preview loaded. Stopped automatically to prevent a redundant verification loop.";
+            completedNaturally = true;
+            break;
+          }
+          loopWarned = true;
         }
 
         const results = await Promise.all(
@@ -2117,6 +2153,11 @@ class AgentHarness extends EventEmitter {
             } catch (err) {
               result = { ok: false, error: err?.message || String(err) };
             }
+            this.logger?.log("info", "tool_turn", {
+              turn: turn + 1,
+              fnName,
+              ok: result?.ok !== false,
+            });
             return { id: tc.id, result };
           }),
         );
@@ -2155,6 +2196,13 @@ class AgentHarness extends EventEmitter {
         } else {
           consecutiveVerifyErrors = 0;
         }
+        if (loopWarned && (isDuplicateTurn || isStuckReadLoop)) {
+          this.messages.push({
+            role: "user",
+            content:
+              "Stop repeating read/check tool calls — your files are already written. Call set_preview({ html_file: 'index.html' }) once if needed and finish with a short final reply NOW.",
+          });
+        }
         // If capture_preview snapped a live viewport frame, inject it right away as a vision turn!
         if (this.pendingVisionFrame) {
           const frame = this.pendingVisionFrame;
@@ -2173,6 +2221,16 @@ class AgentHarness extends EventEmitter {
             ],
           });
         }
+      }
+      // Auto-load index.html into Live Visual Viewport if files were written and preview wasn't triggered yet
+      if (
+        !previewEmitted &&
+        writeTurns > 0 &&
+        fs.existsSync(path.join(this.workspaceRoot, "index.html"))
+      ) {
+        const port = this.collector?.port || 4789;
+        const autoUrl = `http://127.0.0.1:${port}/preview/index.html?v=${Date.now()}`;
+        this.emit("preview", { url: autoUrl });
       }
       if (this.running && !completedNaturally) {
         const stopMsg = `Paused at step limit (${maxTurns}/${maxTurns} steps). Click Continue to keep going from where it stopped.`;

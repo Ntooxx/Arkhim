@@ -1,6 +1,12 @@
 const test = require("node:test");
 const assert = require("node:assert/strict");
-const { compactMessagesForTurn } = require("../app/mission-control/harness");
+const fs = require("node:fs");
+const os = require("node:os");
+const path = require("node:path");
+const {
+  AgentHarness,
+  compactMessagesForTurn,
+} = require("../app/mission-control/harness");
 
 function estimateTokens(messages) {
   return Math.ceil(JSON.stringify(messages).length / 4);
@@ -108,4 +114,86 @@ test("Caveman context compactor cuts 20-turn AETHERIA session tokens by >70% whi
   console.log(
     `[AETHERIA 20-turn benchmark] Raw: ${rawCumulativeTokens.toLocaleString()} tok -> Compacted: ${compactedCumulativeTokens.toLocaleString()} tok (-${savingsPct}%)`,
   );
+});
+
+test("Loop Breaker stops repeated read_file loops early and auto-emits index.html preview", async () => {
+  const tmpDir = fs.mkdtempSync(path.join(os.tmpdir(), "arkhim-loop-"));
+  let calls = 0;
+  let previewUrl = "";
+  try {
+    const mockFetch = async () => {
+      calls++;
+      if (calls === 1) {
+        return {
+          ok: true,
+          headers: { get: () => "application/json" },
+          json: async () => ({
+            choices: [
+              {
+                message: {
+                  role: "assistant",
+                  tool_calls: [
+                    {
+                      id: "w1",
+                      function: {
+                        name: "write_file",
+                        arguments: JSON.stringify({
+                          path: "index.html",
+                          content:
+                            "<!doctype html><html><body>OK</body></html>",
+                        }),
+                      },
+                    },
+                  ],
+                },
+              },
+            ],
+          }),
+        };
+      }
+      // Simulate stuck model calling the exact same read_file forever
+      return {
+        ok: true,
+        headers: { get: () => "application/json" },
+        json: async () => ({
+          choices: [
+            {
+              message: {
+                role: "assistant",
+                tool_calls: [
+                  {
+                    id: `r_${calls}`,
+                    function: {
+                      name: "read_file",
+                      arguments: JSON.stringify({ path: "index.html" }),
+                    },
+                  },
+                ],
+              },
+            },
+          ],
+        }),
+      };
+    };
+
+    const h = new AgentHarness({ workspaceRoot: tmpDir, fetchImpl: mockFetch });
+    h.configure({ apiKey: "sk-test", maxTurns: 14 });
+    h.on("preview", (p) => {
+      previewUrl = p.url;
+    });
+
+    const res = await h.sendPrompt("Build a page");
+    assert.equal(res.ok, true);
+    assert.ok(
+      calls <= 5,
+      `Loop Breaker should stop stuck read_file loop in <=5 calls, got ${calls}`,
+    );
+    assert.match(
+      previewUrl,
+      /\/preview\/index\.html/,
+      "Should auto-emit index.html preview into Live Visual Viewport",
+    );
+  } finally {
+    fs.rmSync(tmpDir, { recursive: true, force: true });
+  }
 });
