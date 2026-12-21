@@ -6,7 +6,7 @@ function estimateTokens(messages) {
   return Math.ceil(JSON.stringify(messages).length / 4);
 }
 
-test("Caveman context compactor cuts 20-turn AETHERIA session tokens by >70% while keeping recent turns intact", () => {
+test("Caveman context compactor cuts 20-turn AETHERIA session tokens by >70% while keeping parallel tool outputs intact", () => {
   const sysPrompt = {
     role: "system",
     content: "ARKHIM Spatial IDE Agent. ".repeat(120),
@@ -27,19 +27,23 @@ test("Caveman context compactor cuts 20-turn AETHERIA session tokens by >70% whi
 
   for (let turn = 1; turn <= 20; turn++) {
     rawCumulativeTokens += estimateTokens(history);
-    const compacted = compactMessagesForTurn(history, { keepRecent: 4 });
+    const compacted = compactMessagesForTurn(history, { keepRecentTurns: 2 });
     compactedCumulativeTokens += estimateTokens(compacted);
-
-    // Recent 4 messages must stay 100% untouched
-    if (history.length > 6) {
-      assert.deepEqual(compacted.slice(-4), history.slice(-4));
-    }
 
     history.push({
       role: "assistant",
       content: `Step ${turn}: updating module ${turn}`,
       tool_calls: [
-        { id: `tc_${turn}`, function: { name: "write_file", arguments: "{}" } },
+        {
+          id: `tc_${turn}`,
+          function: {
+            name: "write_file",
+            arguments: JSON.stringify({
+              path: `src/module_${turn}.js`,
+              content: fakeCodeChunk,
+            }),
+          },
+        },
       ],
     });
     history.push({
@@ -61,6 +65,36 @@ test("Caveman context compactor cuts 20-turn AETHERIA session tokens by >70% whi
         ],
       });
     }
+  }
+
+  // Regression check: 6 parallel read_file tool results from the latest turn MUST ALL stay 100% intact!
+  history.push({
+    role: "assistant",
+    content: "Reading all 6 files in parallel",
+    tool_calls: Array.from({ length: 6 }, (_, i) => ({
+      id: `read_${i}`,
+      function: { name: "read_file", arguments: `{"path":"src/f${i}.js"}` },
+    })),
+  });
+  for (let i = 0; i < 6; i++) {
+    history.push({
+      role: "tool",
+      tool_call_id: `read_${i}`,
+      content: JSON.stringify({
+        ok: true,
+        file: `src/f${i}.js`,
+        content: fakeCodeChunk,
+      }),
+    });
+  }
+
+  const afterParallel = compactMessagesForTurn(history, { keepRecentTurns: 2 });
+  const latestSixTools = afterParallel.slice(-6);
+  for (let i = 0; i < 6; i++) {
+    assert.ok(
+      latestSixTools[i].content.includes("orbital physics"),
+      `Parallel read_file #${i} was wrongly compacted before the model could read it!`,
+    );
   }
 
   const savingsPct = Math.round(

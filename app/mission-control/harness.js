@@ -2050,7 +2050,7 @@ class AgentHarness extends EventEmitter {
         });
 
         const compactedMessages = compactMessagesForTurn(this.messages, {
-          keepRecent: 2,
+          keepRecentTurns: 2,
         });
         const choice = await this.callOpenRouterTurn(
           compactedMessages,
@@ -2260,7 +2260,7 @@ class AgentHarness extends EventEmitter {
       for (let i = 0; i < 6; i++) {
         if (!this.running) break;
         const msg = await this.callOpenRouterTurn(
-          compactMessagesForTurn(subMessages, { keepRecent: 2 }),
+          compactMessagesForTurn(subMessages, { keepRecentTurns: 2 }),
           subTools,
           false,
         );
@@ -2385,11 +2385,25 @@ class AgentHarness extends EventEmitter {
   }
 }
 
-function compactMessagesForTurn(messages, { keepRecent = 2 } = {}) {
-  if (!Array.isArray(messages) || messages.length <= keepRecent + 2) {
+function compactMessagesForTurn(messages, { keepRecentTurns = 2 } = {}) {
+  if (!Array.isArray(messages) || messages.length <= 4) {
     return messages;
   }
-  const cutoff = messages.length - keepRecent;
+  // Never compact any tool results from the latest `keepRecentTurns` assistant turns
+  // (even if an assistant turn emitted 6-10 parallel read_file/run_command calls!).
+  let assistantSeen = 0;
+  let cutoff = 0;
+  for (let i = messages.length - 1; i >= 1; i--) {
+    if (messages[i]?.role === "assistant") {
+      assistantSeen++;
+      if (assistantSeen >= keepRecentTurns) {
+        cutoff = i;
+        break;
+      }
+    }
+  }
+  if (cutoff <= 1) return messages;
+
   return messages.map((msg, idx) => {
     if (idx === 0 || idx >= cutoff || !msg) return msg;
     // Strip old base64 vision frames from earlier turns
@@ -2404,7 +2418,7 @@ function compactMessagesForTurn(messages, { keepRecent = 2 } = {}) {
         content: `[compacted vision frame] ${textOnly}`.trim(),
       };
     }
-    // Compact large assistant tool_calls arguments (e.g. write_file payloads of 5k-20k chars)
+    // Compact large assistant tool_calls arguments from older turns
     if (msg.role === "assistant" && Array.isArray(msg.tool_calls)) {
       const compactCalls = msg.tool_calls.map((tc) => {
         const rawArgs = tc?.function?.arguments;
@@ -2437,7 +2451,7 @@ function compactMessagesForTurn(messages, { keepRecent = 2 } = {}) {
         tool_calls: compactCalls,
       };
     }
-    // Caveman-compact old tool outputs to 1 line (~100 chars instead of 5k-20k chars)
+    // Compact old tool outputs (from turns older than the last 2 assistant turns)
     if (
       msg.role === "tool" &&
       typeof msg.content === "string" &&
@@ -2450,7 +2464,7 @@ function compactMessagesForTurn(messages, { keepRecent = 2 } = {}) {
         const file = parsed.path || parsed.file || "";
         const lines = parsed.lines ? `${parsed.lines}L` : "";
         const err = parsed.error ? ` ${String(parsed.error).slice(0, 80)}` : "";
-        summary = `[${status}${file ? ` ${file}` : ""}${lines ? ` ${lines}` : ""}${err}]`;
+        summary = `[older turn ${status}${file ? ` ${file}` : ""}${lines ? ` ${lines}` : ""}${err}]`;
       } catch {}
       return {
         role: "tool",
