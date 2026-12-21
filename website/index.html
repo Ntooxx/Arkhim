@@ -1722,24 +1722,39 @@
           </div>
 
           <div class="ws-tabs rv" role="tablist">
-            <button class="ws-tab active" data-shot="0">Spatial Deck</button>
-            <button class="ws-tab" data-shot="1">Behavior</button>
-            <button class="ws-tab" data-shot="2">3D Tuner</button>
-            <button class="ws-tab" data-shot="3">Swarm</button>
-            <button class="ws-tab" data-shot="4">Memory</button>
-            <button class="ws-tab" data-shot="5">Ship &amp; Git</button>
+            <button class="ws-tab active" data-shot="0">Live Demo</button>
+            <button class="ws-tab" data-shot="1">Spatial Deck</button>
+            <button class="ws-tab" data-shot="2">Sub-Cores</button>
+            <button class="ws-tab" data-shot="3">Module Orbit</button>
+            <button class="ws-tab" data-shot="4">Behavior</button>
+            <button class="ws-tab" data-shot="5">3D Tuner</button>
+            <button class="ws-tab" data-shot="6">Swarm</button>
+            <button class="ws-tab" data-shot="7">Ship &amp; Git</button>
           </div>
 
           <div class="ws-frame rv" style="--d: 0.12s">
+            <video
+              id="wsVid"
+              src="./screenshots/demo.mp4"
+              poster="./screenshots/02-spatial-deck.png"
+              autoplay
+              muted
+              loop
+              playsinline
+              controls
+              preload="metadata"
+              style="width: 100%; display: block"
+            ></video>
             <img
               id="wsImg"
               src="./screenshots/02-spatial-deck.png"
               data-fallback="https://raw.githubusercontent.com/Ntooxx/Arkhim/main/website/screenshots/02-spatial-deck.png"
               alt="Arkhim workspace"
+              style="display: none"
             />
             <div class="ws-cap">
-              <strong id="wsTitle">See the architecture before you touch a line.</strong>
-              <span id="wsDesc">Live spatial map beside your running app, editor, and agent chat.</span>
+              <strong id="wsTitle">Watch ARKHIM build and tune in real time.</strong>
+              <span id="wsDesc">Live spatial map, 60 FPS visual tuning, and local/BYOK agent execution in one deck.</span>
             </div>
           </div>
         </div>
@@ -2377,28 +2392,55 @@
           });
         });
 
-        // Workspace switcher
+        // Workspace switcher (with instant image preloading + live demo video)
         const SHOTS = [
+          { video: true, f: "demo.mp4", t: "Watch ARKHIM build and tune in real time.", d: "Live spatial map, 60 FPS visual tuning, and local/BYOK agent execution in one deck." },
           { f: "02-spatial-deck.png", t: "See the architecture before you touch a line.", d: "Live spatial map beside your running app, editor, and agent chat." },
+          { f: "09-subcores-grid.jpg", t: "Every subsystem mapped into isometric Sub-Cores.", d: "Dive into Mission Control, Demos, Website, or UI islands with live LOC & dependency counts." },
+          { f: "08-module-orbit.jpg", t: "Radial file orbit with 0-token breakdown.", d: "Inspect, edit, or scope AI to any exact module in one click." },
           { f: "03-behavior-mode.png", t: "Watch your app think in real time.", d: "Live state flows side-by-side with your running interface." },
           { f: "04-tuner-3d.png", t: "Dial 60 FPS visuals with zero tokens.", d: "Drag live sliders and patch the exact source files deterministically." },
           { f: "05-runs-swarm.png", t: "Command parallel AI swarms.", d: "Live cost telemetry, latency and instant rollback checkpoints." },
-          { f: "06-memory-skills.png", t: "Context that never forgets why.", d: "Trace every prompt to the files and decisions it produced." },
           { f: "07-ship-packages.png", t: "Branch, diff, stage and ship.", d: "Full Git engine and package management inside one workspace." },
         ];
         const RAW = "https://raw.githubusercontent.com/Ntooxx/Arkhim/main/website/screenshots/";
+        const wsVid = document.getElementById("wsVid");
         const wsImg = document.getElementById("wsImg");
         const wsTitle = document.getElementById("wsTitle");
         const wsDesc = document.getElementById("wsDesc");
         const wsTabs = Array.from(document.querySelectorAll(".ws-tab"));
+
+        // Preload all workspace images immediately so tab switching is 0ms instant
+        const preloaded = new Map();
+        SHOTS.forEach((s) => {
+          if (s.video) return;
+          const im = new Image();
+          im.decoding = "async";
+          im.src = "./screenshots/" + s.f;
+          preloaded.set(s.f, im);
+        });
+
         wsTabs.forEach((b) =>
           b.addEventListener("click", () => {
             const s = SHOTS[Number(b.dataset.shot)];
             wsTabs.forEach((x) => x.classList.toggle("active", x === b));
-            if (wsImg) {
-              delete wsImg.dataset.fbUsed;
-              wsImg.dataset.fallback = RAW + s.f;
-              wsImg.src = "./screenshots/" + s.f;
+            if (s.video) {
+              if (wsImg) wsImg.style.display = "none";
+              if (wsVid) {
+                wsVid.style.display = "block";
+                wsVid.play?.().catch(() => {});
+              }
+            } else {
+              if (wsVid) {
+                wsVid.pause?.();
+                wsVid.style.display = "none";
+              }
+              if (wsImg) {
+                delete wsImg.dataset.fbUsed;
+                wsImg.dataset.fallback = RAW + s.f;
+                wsImg.src = "./screenshots/" + s.f;
+                wsImg.style.display = "block";
+              }
             }
             if (wsTitle) wsTitle.textContent = s.t;
             if (wsDesc) wsDesc.textContent = s.d;
