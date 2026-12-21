@@ -161,6 +161,7 @@ app.whenReady().then(async () => {
     minHeight: 680,
     show: !isE2eSmoke,
     backgroundColor: "#000000",
+    icon: path.join(__dirname, "..", "assets", "icon.png"),
     title: "ARKHIM // Cognitive Architect Harness",
     webPreferences: {
       preload: path.join(

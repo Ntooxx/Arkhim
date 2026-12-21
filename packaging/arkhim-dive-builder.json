@@ -18,7 +18,7 @@
   ],
   "win": {
     "target": ["nsis", "zip"],
-    "icon": "assets/icon.png",
+    "icon": "assets/icon.ico",
     "verifyUpdateCodeSignature": false,
     "signtoolOptions": {
       "signingHashAlgorithms": ["sha256"],
