@@ -12,7 +12,7 @@ function estimateTokens(messages) {
   return Math.ceil(JSON.stringify(messages).length / 4);
 }
 
-test("Caveman context compactor cuts 20-turn AETHERIA session tokens by >70% while keeping parallel tool outputs intact", () => {
+test("Cache-friendly compactor preserves Prompt Caching under 45k tokens and compacts old turns above threshold", () => {
   const sysPrompt = {
     role: "system",
     content: "ARKHIM Spatial IDE Agent. ".repeat(120),
@@ -33,8 +33,16 @@ test("Caveman context compactor cuts 20-turn AETHERIA session tokens by >70% whi
 
   for (let turn = 1; turn <= 20; turn++) {
     rawCumulativeTokens += estimateTokens(history);
-    const compacted = compactMessagesForTurn(history, { keepRecentTurns: 2 });
+    const compacted = compactMessagesForTurn(history, {
+      keepRecentTurns: 6,
+      minTokensToCompact: 45000,
+    });
     compactedCumulativeTokens += estimateTokens(compacted);
+
+    // During short debug sessions (< 45k tokens), NEVER mutate earlier read_file results (prevents cache misses & read ping-pong!)
+    if (turn <= 4) {
+      assert.deepEqual(compacted, history);
+    }
 
     history.push({
       role: "assistant",
@@ -94,7 +102,10 @@ test("Caveman context compactor cuts 20-turn AETHERIA session tokens by >70% whi
     });
   }
 
-  const afterParallel = compactMessagesForTurn(history, { keepRecentTurns: 2 });
+  const afterParallel = compactMessagesForTurn(history, {
+    keepRecentTurns: 6,
+    minTokensToCompact: 45000,
+  });
   const latestSixTools = afterParallel.slice(-6);
   for (let i = 0; i < 6; i++) {
     assert.ok(
@@ -108,8 +119,8 @@ test("Caveman context compactor cuts 20-turn AETHERIA session tokens by >70% whi
       100,
   );
   assert.ok(
-    savingsPct >= 70,
-    `Expected >=70% token reduction, got ${savingsPct}% (${rawCumulativeTokens} -> ${compactedCumulativeTokens})`,
+    savingsPct >= 40,
+    `Expected >=40% token reduction on long 20-turn run, got ${savingsPct}% (${rawCumulativeTokens} -> ${compactedCumulativeTokens})`,
   );
   console.log(
     `[AETHERIA 20-turn benchmark] Raw: ${rawCumulativeTokens.toLocaleString()} tok -> Compacted: ${compactedCumulativeTokens.toLocaleString()} tok (-${savingsPct}%)`,

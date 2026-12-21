@@ -2054,7 +2054,8 @@ class AgentHarness extends EventEmitter {
         });
 
         const compactedMessages = compactMessagesForTurn(this.messages, {
-          keepRecentTurns: 2,
+          keepRecentTurns: 6,
+          minTokensToCompact: 45000,
         });
         const choice = await this.callOpenRouterTurn(
           compactedMessages,
@@ -2318,7 +2319,10 @@ class AgentHarness extends EventEmitter {
       for (let i = 0; i < 6; i++) {
         if (!this.running) break;
         const msg = await this.callOpenRouterTurn(
-          compactMessagesForTurn(subMessages, { keepRecentTurns: 2 }),
+          compactMessagesForTurn(subMessages, {
+            keepRecentTurns: 6,
+            minTokensToCompact: 45000,
+          }),
           subTools,
           false,
         );
@@ -2443,29 +2447,57 @@ class AgentHarness extends EventEmitter {
   }
 }
 
-function compactMessagesForTurn(messages, { keepRecentTurns = 2 } = {}) {
+function compactMessagesForTurn(
+  messages,
+  { keepRecentTurns = 6, minTokensToCompact = 45000 } = {},
+) {
   if (!Array.isArray(messages) || messages.length <= 4) {
     return messages;
   }
-  // Never compact any tool results from the latest `keepRecentTurns` assistant turns
-  // (even if an assistant turn emitted 6-10 parallel read_file/run_command calls!).
-  let assistantSeen = 0;
-  let cutoff = 0;
+
+  // Always strip stale base64 vision frames older than 2 assistant turns (huge payload),
+  // but NEVER mutate text/tool messages while total context is below minTokensToCompact
+  // — mutating early breaks Prompt Caching (causes 100% cache misses) and causes read-file ping-pong loops!
+  let visionAssistantSeen = 0;
+  let visionCutoff = 0;
   for (let i = messages.length - 1; i >= 1; i--) {
     if (messages[i]?.role === "assistant") {
-      assistantSeen++;
-      if (assistantSeen >= keepRecentTurns) {
-        cutoff = i;
+      visionAssistantSeen++;
+      if (visionAssistantSeen >= 2) {
+        visionCutoff = i;
         break;
       }
     }
   }
-  if (cutoff <= 1) return messages;
+
+  const estChars = JSON.stringify(messages).length;
+  const estTokens = Math.ceil(estChars / 4);
+  const shouldCompactText = estTokens >= minTokensToCompact;
+
+  let assistantSeen = 0;
+  let textCutoff = 0;
+  if (shouldCompactText) {
+    for (let i = messages.length - 1; i >= 1; i--) {
+      if (messages[i]?.role === "assistant") {
+        assistantSeen++;
+        if (assistantSeen >= keepRecentTurns) {
+          textCutoff = i;
+          break;
+        }
+      }
+    }
+  }
+
+  if (visionCutoff <= 1 && textCutoff <= 1) return messages;
 
   return messages.map((msg, idx) => {
-    if (idx === 0 || idx >= cutoff || !msg) return msg;
-    // Strip old base64 vision frames from earlier turns
-    if (msg.role === "user" && Array.isArray(msg.content)) {
+    if (idx === 0 || !msg) return msg;
+    // Strip old base64 vision frames older than 2 turns
+    if (
+      idx < visionCutoff &&
+      msg.role === "user" &&
+      Array.isArray(msg.content)
+    ) {
       const textOnly = msg.content
         .filter((p) => p && p.type === "text")
         .map((p) => p.text)
@@ -2476,11 +2508,12 @@ function compactMessagesForTurn(messages, { keepRecentTurns = 2 } = {}) {
         content: `[compacted vision frame] ${textOnly}`.trim(),
       };
     }
-    // Compact large assistant tool_calls arguments from older turns
+    if (!shouldCompactText || idx >= textCutoff) return msg;
+    // Compact large assistant tool_calls arguments only from very old turns (> keepRecentTurns ago)
     if (msg.role === "assistant" && Array.isArray(msg.tool_calls)) {
       const compactCalls = msg.tool_calls.map((tc) => {
         const rawArgs = tc?.function?.arguments;
-        if (typeof rawArgs === "string" && rawArgs.length > 260) {
+        if (typeof rawArgs === "string" && rawArgs.length > 400) {
           let compactArgs = JSON.stringify({
             compacted: true,
             bytes: rawArgs.length,
@@ -2503,19 +2536,19 @@ function compactMessagesForTurn(messages, { keepRecentTurns = 2 } = {}) {
       return {
         ...msg,
         content:
-          typeof msg.content === "string" && msg.content.length > 400
-            ? msg.content.slice(0, 260) + "…"
+          typeof msg.content === "string" && msg.content.length > 500
+            ? msg.content.slice(0, 320) + "…"
             : msg.content,
         tool_calls: compactCalls,
       };
     }
-    // Compact old tool outputs (from turns older than the last 2 assistant turns)
+    // Compact old tool outputs only when context exceeded threshold AND older than keepRecentTurns
     if (
       msg.role === "tool" &&
       typeof msg.content === "string" &&
-      msg.content.length > 220
+      msg.content.length > 400
     ) {
-      let summary = msg.content.slice(0, 140).replace(/\s+/g, " ");
+      let summary = msg.content.slice(0, 180).replace(/\s+/g, " ");
       try {
         const parsed = JSON.parse(msg.content);
         const status = parsed.ok === false ? "ERR" : "OK";
