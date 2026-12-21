@@ -2061,11 +2061,18 @@
   function applyUsage(u) {
     if (!u) return;
     const view = u.active || u;
-    const tokNum = Number(view.totalTokens || 0);
-    const tok =
-      tokNum >= 1000 ? `${(tokNum / 1000).toFixed(1)}k` : String(tokNum);
-    telTok.textContent = tok;
-    telCost.textContent = formatUsd(view.costUsd);
+    const totalNum = Number(view.totalTokens || 0);
+    const cachedNum = Number(view.cachedTokens || 0);
+    const netNum = Math.max(0, totalNum - cachedNum);
+    const cachedPct =
+      totalNum > 0 ? Math.min(99, Math.round((cachedNum / totalNum) * 100)) : 0;
+    const fmtK = (n) => (n >= 1000 ? `${(n / 1000).toFixed(1)}k` : String(n));
+    telTok.textContent =
+      cachedPct >= 10 ? `${fmtK(netNum)} net` : fmtK(totalNum);
+    telCost.textContent =
+      cachedPct >= 10
+        ? `${formatUsd(view.costUsd)} · ${cachedPct}% cached`
+        : formatUsd(view.costUsd);
     if (view.lastLatencyMs != null) {
       telLat.textContent = `${(Number(view.lastLatencyMs) / 1000).toFixed(1)}s`;
     }
