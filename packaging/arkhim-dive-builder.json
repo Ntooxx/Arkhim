@@ -28,6 +28,12 @@
   "nsis": {
     "oneClick": true,
     "perMachine": false,
+    "installerIcon": "assets/icon.ico",
+    "uninstallerIcon": "assets/icon.ico",
+    "installerHeaderIcon": "assets/icon.ico",
+    "createDesktopShortcut": true,
+    "createStartMenuShortcut": true,
+    "shortcutName": "ARKHIM",
     "artifactName": "ARKHIM-${version}-win-${arch}-Setup.exe"
   },
   "npmRebuild": false

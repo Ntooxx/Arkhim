@@ -8,6 +8,7 @@
       content="default-src 'self'; script-src 'self'; style-src 'self' 'unsafe-inline'; img-src 'self' data: blob: http://127.0.0.1:* http://localhost:*; font-src 'self' data:; connect-src 'self' http://127.0.0.1:* http://localhost:* ws://127.0.0.1:* ws://localhost:*; object-src 'none';"
     />
     <title>ARKHIM // Cognitive Architect Harness</title>
+    <link rel="icon" type="image/png" href="../../assets/icon.png" />
     <link rel="stylesheet" href="./vendor/codemirror/codemirror.css" />
     <link rel="stylesheet" href="./vendor/codemirror/dialog.css" />
     <link rel="stylesheet" href="./styles.css" />
@@ -1537,15 +1538,12 @@ Ready. Choose a package above or type any package name to install.</pre>
                     <div>
                       <div class="setting-label">Provider</div>
                       <div class="setting-hint">
-                        Cloud OpenRouter, Ollama / LM Studio, or CLI.
+                        OpenRouter (BYOK), local Ollama / LM Studio, or CLI.
                       </div>
                     </div>
                     <select id="harness-backend" class="field">
                       <option value="openrouter">
                         OpenRouter (Bring Your Own Key)
-                      </option>
-                      <option value="arkhim">
-                        Arkhim Cloud (Light $5 · Sun $10 · Eclipse $20)
                       </option>
                       <option value="local">
                         Local Models (Ollama / LM Studio)

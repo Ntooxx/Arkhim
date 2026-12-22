@@ -2095,14 +2095,16 @@
 
   function applyHarness(cfg) {
     if (!cfg) return;
-    if (cfg.backend) {
-      backendSel.value = cfg.backend;
+    const effBackend =
+      cfg.backend === "arkhim" ? "openrouter" : cfg.backend || "openrouter";
+    if (effBackend) {
+      backendSel.value = effBackend;
       if (localUrlWrap) {
-        localUrlWrap.style.display = cfg.backend === "local" ? "grid" : "none";
+        localUrlWrap.style.display = effBackend === "local" ? "grid" : "none";
       }
       if (apiKeyRow) {
         apiKeyRow.style.opacity =
-          cfg.backend === "claude" || cfg.backend === "codex" ? "0.45" : "1";
+          effBackend === "claude" || effBackend === "codex" ? "0.45" : "1";
       }
     }
     if (cfg.localBaseUrl) localBaseUrlInput.value = cfg.localBaseUrl;
@@ -2112,10 +2114,10 @@
         const choiceLabel =
           cfg.arkhimChoice &&
           cfg.arkhimChoice !== "custom" &&
-          (cfg.backend === "openrouter" || cfg.backend === "arkhim")
+          effBackend === "openrouter"
             ? `ARKHIM ${cfg.arkhimChoice.toUpperCase()}`
             : cfg.model.split("/").pop();
-        topModelSub.textContent = `${cfg.backend} · ${choiceLabel}`;
+        topModelSub.textContent = `${effBackend} · ${choiceLabel}`;
       }
     }
     if (cfg.arkhimChoice && choicePills) {

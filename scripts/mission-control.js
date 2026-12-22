@@ -30,6 +30,10 @@ const {
   globalSearchReplace,
 } = require("../app/mission-control/workbench-ops");
 
+if (process.platform === "win32") {
+  app.setAppUserModelId("app.arkhim.harness");
+}
+
 app.whenReady().then(async () => {
   const isE2eSmoke =
     process.argv.includes("--e2e-smoke") ||
@@ -161,7 +165,12 @@ app.whenReady().then(async () => {
     minHeight: 680,
     show: !isE2eSmoke,
     backgroundColor: "#000000",
-    icon: path.join(__dirname, "..", "assets", "icon.png"),
+    icon: path.join(
+      __dirname,
+      "..",
+      "assets",
+      process.platform === "win32" ? "icon.ico" : "icon.png",
+    ),
     title: "ARKHIM // Cognitive Architect Harness",
     webPreferences: {
       preload: path.join(
