@@ -15,17 +15,27 @@
       content="Stop reading code you didn't write. A new generation of open-source IDE, built for AI and programmers."
     />
     <meta property="og:type" content="website" />
+    <meta property="og:url" content="https://arkhim.dev" />
     <meta property="og:title" content="ARKHIM — Stop reading code you didn't write." />
     <meta
       property="og:description"
       content="A new generation of open-source IDE, built for AI and programmers."
     />
-    <meta property="og:image" content="./screenshots/02-spatial-deck.png" />
+    <meta
+      property="og:image"
+      content="https://arkhim.dev/screenshots/02-spatial-deck.png"
+    />
+    <meta property="og:image:width" content="1504" />
+    <meta property="og:image:height" content="855" />
     <meta name="twitter:card" content="summary_large_image" />
     <meta name="twitter:title" content="ARKHIM — Stop reading code you didn't write." />
     <meta
       name="twitter:description"
       content="A new generation of open-source IDE, built for AI and programmers."
+    />
+    <meta
+      name="twitter:image"
+      content="https://arkhim.dev/screenshots/02-spatial-deck.png"
     />
     <link rel="preconnect" href="https://fonts.googleapis.com" />
     <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
@@ -550,7 +560,7 @@
         z-index: 95;
         background: #020304;
         pointer-events: none;
-        animation: veil 1.8s cubic-bezier(0.4, 0, 0.2, 1) forwards;
+        animation: veil 0.45s cubic-bezier(0.4, 0, 0.2, 1) forwards;
       }
       @keyframes veil {
         0% {
@@ -943,12 +953,14 @@
         color: rgba(255, 255, 255, 0.88);
       }
 
-      /* ═══════════════════════  04 · SEQUENCE  ═══════════════════════ */
-      .seq-list {
+      /* ═══════════════════════  05 · SEQUENCE  ═══════════════════════ */
+      .seq-wrap {
         position: relative;
+        margin-top: 10px;
+      }
+      .seq-list {
         list-style: none;
         padding-left: 38px;
-        margin-top: 10px;
       }
       .seq-track {
         position: absolute;
@@ -1401,10 +1413,10 @@
     <header class="nav" id="nav">
       <a class="brand" href="#top">ARKHIM<span class="deg">°</span></a>
       <nav class="links" aria-label="Sections">
+        <a href="#workspace">Workspace</a>
         <a href="#architecture">Architecture</a>
         <a href="#runtime">Runtime</a>
         <a href="#instrument">Instrument</a>
-        <a href="#workspace">Workspace</a>
         <a href="#cta">Download</a>
       </nav>
       <div class="status"><span class="dot"></span>OPEN SOURCE</div>
@@ -1465,11 +1477,59 @@
 
     <!-- ══════════  SITE BODY  ══════════ -->
     <main class="site-body">
-      <!-- 01 · ARCHITECTURE -->
-      <section class="section" id="architecture">
+      <!-- 01 · WORKSPACE -->
+      <section class="section" id="workspace">
         <div class="wrap">
           <div class="sec-head rv">
             <span class="sec-num">01</span>
+            <span class="sec-label">WORKSPACE</span>
+            <span class="sec-rule"></span>
+          </div>
+
+          <div class="ws-tabs rv" role="tablist">
+            <button class="ws-tab active" role="tab" aria-selected="true" data-shot="0">Live Demo</button>
+            <button class="ws-tab" role="tab" aria-selected="false" data-shot="1">Spatial Deck</button>
+            <button class="ws-tab" role="tab" aria-selected="false" data-shot="2">Sub-Cores</button>
+            <button class="ws-tab" role="tab" aria-selected="false" data-shot="3">Module Orbit</button>
+            <button class="ws-tab" role="tab" aria-selected="false" data-shot="4">Behavior</button>
+            <button class="ws-tab" role="tab" aria-selected="false" data-shot="5">3D Tuner</button>
+            <button class="ws-tab" role="tab" aria-selected="false" data-shot="6">Swarm</button>
+            <button class="ws-tab" role="tab" aria-selected="false" data-shot="7">Ship &amp; Git</button>
+          </div>
+
+          <div class="ws-frame rv" style="--d: 0.12s">
+            <video
+              id="wsVid"
+              src="./screenshots/demo.mp4"
+              poster="./screenshots/02-spatial-deck.png"
+              autoplay
+              muted
+              loop
+              playsinline
+              controls
+              preload="metadata"
+              style="width: 100%; display: block"
+            ></video>
+            <img
+              id="wsImg"
+              src="./screenshots/02-spatial-deck.png"
+              data-fallback="https://raw.githubusercontent.com/Ntooxx/Arkhim/main/website/screenshots/02-spatial-deck.png"
+              alt="Arkhim workspace"
+              style="display: none"
+            />
+            <div class="ws-cap">
+              <strong id="wsTitle">Watch ARKHIM build and tune in real time.</strong>
+              <span id="wsDesc">Live spatial map, 60 FPS visual tuning, and local/BYOK agent execution in one deck.</span>
+            </div>
+          </div>
+        </div>
+      </section>
+
+      <!-- 02 · ARCHITECTURE -->
+      <section class="section" id="architecture">
+        <div class="wrap">
+          <div class="sec-head rv">
+            <span class="sec-num">02</span>
             <span class="sec-label">ARCHITECTURE</span>
             <span class="sec-rule"></span>
           </div>
@@ -1536,11 +1596,11 @@
         </div>
       </section>
 
-      <!-- 02 · RUNTIME -->
+      <!-- 03 · RUNTIME -->
       <section class="section" id="runtime">
         <div class="wrap">
           <div class="sec-head rv">
-            <span class="sec-num">02</span>
+            <span class="sec-num">03</span>
             <span class="sec-label">RUNTIME</span>
             <span class="sec-rule"></span>
           </div>
@@ -1627,11 +1687,11 @@
         </div>
       </section>
 
-      <!-- 03 · INSTRUMENT -->
+      <!-- 04 · INSTRUMENT -->
       <section class="section" id="instrument">
         <div class="wrap">
           <div class="sec-head rv">
-            <span class="sec-num">03</span>
+            <span class="sec-num">04</span>
             <span class="sec-label">INSTRUMENT</span>
             <span class="sec-rule"></span>
           </div>
@@ -1673,91 +1733,45 @@
         </div>
       </section>
 
-      <!-- 04 · SEQUENCE -->
+      <!-- 05 · SEQUENCE -->
       <section class="section" id="sequence">
         <div class="wrap">
           <div class="sec-head rv">
-            <span class="sec-num">04</span>
+            <span class="sec-num">05</span>
             <span class="sec-label">SEQUENCE</span>
             <span class="sec-rule"></span>
           </div>
 
-          <ol class="seq-list" id="seqList">
+          <div class="seq-wrap">
             <div class="seq-track" aria-hidden="true">
               <div class="seq-fill" id="seqFill"></div>
             </div>
 
-            <li class="seq-item rv" style="--d: 0.05s">
-              <span class="seq-dot"></span>
-              <h3>01 / MAP</h3>
-              <p>Open any repo and see its architecture live in milliseconds.</p>
-            </li>
+            <ol class="seq-list" id="seqList">
+              <li class="seq-item rv" style="--d: 0.05s">
+                <span class="seq-dot"></span>
+                <h3>01 / MAP</h3>
+                <p>Open any repo and see its architecture live in milliseconds.</p>
+              </li>
 
-            <li class="seq-item rv" style="--d: 0.12s">
-              <span class="seq-dot"></span>
-              <h3>02 / PICK</h3>
-              <p>Click directly on what you want to change inside the running app.</p>
-            </li>
+              <li class="seq-item rv" style="--d: 0.12s">
+                <span class="seq-dot"></span>
+                <h3>02 / PICK</h3>
+                <p>Click directly on what you want to change inside the running app.</p>
+              </li>
 
-            <li class="seq-item rv" style="--d: 0.19s">
-              <span class="seq-dot"></span>
-              <h3>03 / DIRECT</h3>
-              <p>Shape parameters at 60 FPS or steer cloud and local agents.</p>
-            </li>
+              <li class="seq-item rv" style="--d: 0.19s">
+                <span class="seq-dot"></span>
+                <h3>03 / DIRECT</h3>
+                <p>Shape parameters at 60 FPS or steer cloud and local agents.</p>
+              </li>
 
-            <li class="seq-item rv" style="--d: 0.26s">
-              <span class="seq-dot"></span>
-              <h3>04 / SHIP</h3>
-              <p>Review every diff, run checks, branch and push from one deck.</p>
-            </li>
-          </ol>
-        </div>
-      </section>
-
-      <!-- 05 · WORKSPACE -->
-      <section class="section" id="workspace">
-        <div class="wrap">
-          <div class="sec-head rv">
-            <span class="sec-num">05</span>
-            <span class="sec-label">WORKSPACE</span>
-            <span class="sec-rule"></span>
-          </div>
-
-          <div class="ws-tabs rv" role="tablist">
-            <button class="ws-tab active" data-shot="0">Live Demo</button>
-            <button class="ws-tab" data-shot="1">Spatial Deck</button>
-            <button class="ws-tab" data-shot="2">Sub-Cores</button>
-            <button class="ws-tab" data-shot="3">Module Orbit</button>
-            <button class="ws-tab" data-shot="4">Behavior</button>
-            <button class="ws-tab" data-shot="5">3D Tuner</button>
-            <button class="ws-tab" data-shot="6">Swarm</button>
-            <button class="ws-tab" data-shot="7">Ship &amp; Git</button>
-          </div>
-
-          <div class="ws-frame rv" style="--d: 0.12s">
-            <video
-              id="wsVid"
-              src="./screenshots/demo.mp4"
-              poster="./screenshots/02-spatial-deck.png"
-              autoplay
-              muted
-              loop
-              playsinline
-              controls
-              preload="metadata"
-              style="width: 100%; display: block"
-            ></video>
-            <img
-              id="wsImg"
-              src="./screenshots/02-spatial-deck.png"
-              data-fallback="https://raw.githubusercontent.com/Ntooxx/Arkhim/main/website/screenshots/02-spatial-deck.png"
-              alt="Arkhim workspace"
-              style="display: none"
-            />
-            <div class="ws-cap">
-              <strong id="wsTitle">Watch ARKHIM build and tune in real time.</strong>
-              <span id="wsDesc">Live spatial map, 60 FPS visual tuning, and local/BYOK agent execution in one deck.</span>
-            </div>
+              <li class="seq-item rv" style="--d: 0.26s">
+                <span class="seq-dot"></span>
+                <h3>04 / SHIP</h3>
+                <p>Review every diff, run checks, branch and push from one deck.</p>
+              </li>
+            </ol>
           </div>
         </div>
       </section>
@@ -1968,18 +1982,6 @@
             if (img.dataset.fbUsed) return;
             img.dataset.fbUsed = "1";
             img.src = img.dataset.fallback;
-          });
-        });
-
-        // Private download tracker (owner-only, never shown publicly)
-        document.querySelectorAll(".dl-trigger").forEach((el) => {
-          el.addEventListener("click", () => {
-            try {
-              navigator.sendBeacon?.(
-                "https://api.arkhim.dev/v1/downloads/track",
-                JSON.stringify({ platform: "win-x64", version: "0.1.1" }),
-              );
-            } catch {}
           });
         });
 
@@ -2425,7 +2427,11 @@
         wsTabs.forEach((b) =>
           b.addEventListener("click", () => {
             const s = SHOTS[Number(b.dataset.shot)];
-            wsTabs.forEach((x) => x.classList.toggle("active", x === b));
+            wsTabs.forEach((x) => {
+              const on = x === b;
+              x.classList.toggle("active", on);
+              x.setAttribute("aria-selected", on ? "true" : "false");
+            });
             if (s.video) {
               if (wsImg) wsImg.style.display = "none";
               if (wsVid) {
@@ -2456,7 +2462,21 @@
             cy = H / 2,
             tx = cx,
             ty = cy,
-            shown = false;
+            shown = false,
+            curRaf = 0;
+          function curLoop() {
+            cx += (tx - cx) * 0.16;
+            cy += (ty - cy) * 0.16;
+            if (Math.hypot(tx - cx, ty - cy) > 0.15) {
+              cursor.style.transform = `translate3d(${cx}px, ${cy}px, 0)`;
+              curRaf = requestAnimationFrame(curLoop);
+            } else {
+              cx = tx;
+              cy = ty;
+              cursor.style.transform = `translate3d(${cx}px, ${cy}px, 0)`;
+              curRaf = 0;
+            }
+          }
           window.addEventListener(
             "pointermove",
             (e) => {
@@ -2466,6 +2486,7 @@
                 shown = true;
                 cursor.classList.add("on");
               }
+              if (!curRaf) curRaf = requestAnimationFrame(curLoop);
             },
             { passive: true },
           );
@@ -2473,12 +2494,6 @@
             el.addEventListener("pointerenter", () => cursor.classList.add("hot"));
             el.addEventListener("pointerleave", () => cursor.classList.remove("hot"));
           });
-          (function curLoop() {
-            cx += (tx - cx) * 0.16;
-            cy += (ty - cy) * 0.16;
-            cursor.style.transform = `translate3d(${cx}px, ${cy}px, 0)`;
-            requestAnimationFrame(curLoop);
-          })();
 
           document.querySelectorAll("[data-magnet]").forEach((el) => {
             el.addEventListener("pointermove", (e) => {
