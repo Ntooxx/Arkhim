@@ -14,7 +14,7 @@
 
 <br />
 
-**[Watch 1-Minute Live Demo Video (1080p MP4)](https://arkhim.dev/screenshots/demo.mp4)** · **[Download Windows Installer](https://github.com/Ntooxx/Arkhim/releases/latest/download/ARKHIM-0.1.1-win-x64-Setup.exe)** · **[Visit arkhim.dev](https://arkhim.dev)**
+**[Watch 1-Minute Live Demo Video ](https://arkhim.dev/screenshots/demo.mp4)** · **[Download Windows Installer](https://github.com/Ntooxx/Arkhim/releases/latest/download/ARKHIM-0.1.1-win-x64-Setup.exe)** · **[Visit arkhim.dev](https://arkhim.dev)**
 
 
 https://github.com/user-attachments/assets/e76867fc-3d8b-4686-8151-7c1316b2fdf3
