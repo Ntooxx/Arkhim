@@ -14,15 +14,15 @@
 
 <br />
 
-**[Watch 1-Minute Live Demo Video ](https://arkhim.dev/screenshots/demo.mp4)** · **[Download Windows Installer](https://github.com/Ntooxx/Arkhim/releases/latest/download/ARKHIM-0.1.1-win-x64-Setup.exe)** · **[Visit arkhim.dev](https://arkhim.dev)**
-
-
-https://github.com/user-attachments/assets/e76867fc-3d8b-4686-8151-7c1316b2fdf3
-
+**[Watch 1-Minute Live Demo Video](https://arkhim.dev/screenshots/demo.mp4)** · **[Download Windows Installer](https://github.com/Ntooxx/Arkhim/releases/latest/download/ARKHIM-0.1.1-win-x64-Setup.exe)** · **[Visit arkhim.dev](https://arkhim.dev)**
 
 <br />
 
-![ARKHIM IDE — Spatial Neural Map & Live Visual Viewport](./docs/screenshots/02-spatial-deck.png)
+![ARKHIM IDE — Local-First Spatial Agent Runtime](./docs/screenshots/01-hero-splash.jpg)
+
+<br />
+
+https://github.com/user-attachments/assets/e76867fc-3d8b-4686-8151-7c1316b2fdf3
 
 </div>
 
