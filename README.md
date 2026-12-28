@@ -6,15 +6,15 @@
 
 *A new generation of open-source IDE, built for AI and programmers.*
 
-[![Version](https://img.shields.io/badge/release-v0.1.2--beta-ffffff?style=flat-square&labelColor=0a0a0d)](https://github.com/Ntooxx/Arkhim/releases)
+[![Version](https://img.shields.io/badge/release-v0.2.0-ffffff?style=flat-square&labelColor=0a0a0d)](https://github.com/Ntooxx/Arkhim/releases)
 [![License](https://img.shields.io/badge/license-Apache%202.0-ffffff?style=flat-square&labelColor=0a0a0d)](./LICENSE)
-[![Tests](https://img.shields.io/badge/tests-50%20unit%20%2B%2017%20E2E-ffffff?style=flat-square&labelColor=0a0a0d)](#verification--testing)
+[![Tests](https://img.shields.io/badge/tests-56%20unit%20%2B%2017%20E2E-ffffff?style=flat-square&labelColor=0a0a0d)](#verification--testing)
 [![Website](https://img.shields.io/badge/site-arkhim.dev-ffffff?style=flat-square&labelColor=0a0a0d)](https://arkhim.dev)
-[![Download](https://img.shields.io/badge/Windows-Installer%20.exe-ffffff?style=flat-square&labelColor=0a0a0d)](https://github.com/Ntooxx/Arkhim/releases/latest/download/ARKHIM-0.1.2-win-x64-Setup.exe)
+[![Download](https://img.shields.io/badge/Windows-Installer%20.exe-ffffff?style=flat-square&labelColor=0a0a0d)](https://github.com/Ntooxx/Arkhim/releases/latest/download/ARKHIM-0.2.0-win-x64-Setup.exe)
 
 <br />
 
-**[Watch 1-Minute Live Demo Video](https://arkhim.dev/screenshots/demo.mp4)** · **[Download Windows Installer](https://github.com/Ntooxx/Arkhim/releases/latest/download/ARKHIM-0.1.2-win-x64-Setup.exe)** · **[Visit arkhim.dev](https://arkhim.dev)**
+**[Watch 1-Minute Live Demo Video](https://arkhim.dev/screenshots/demo.mp4)** · **[Download Windows Installer](https://github.com/Ntooxx/Arkhim/releases/latest/download/ARKHIM-0.2.0-win-x64-Setup.exe)** · **[Visit arkhim.dev](https://arkhim.dev)**
 
 <br />
 
@@ -90,6 +90,10 @@ Traditional IDEs were built around a **file tree + text buffer** loop. AI was bo
 - **17+ Agent Tools, Swarm Mode &amp; MCP Proxy** — Zero-dep symbol lookup &amp; reference tracing across JS/TS/Rust/Python, `capture_preview` PNG self-checks, managed dev servers (`▶ Run Dev`), parallel specialist **Swarm Mode**, `install_skill` / `uninstall_skill`, and a stdio-to-HTTP MCP Proxy (`npm run mcp-proxy`).
 - **Multi-Model &amp; Local-First Routing** — Works with **OpenRouter**, **Ollama**, **LM Studio**, or any OpenAI-compatible gateway, using **ARKHIM Choices** 0-token routing (`Eco` for Pick tweaks, `Balanced` for coding, `High` for complex debugging) and hard per-run spend caps.
 - **3-Column Provenance Strata Memory** — Interactive provenance map (`01 · PROMPTS → 02 · MODULES / FILES → 03 · DECISIONS`) to trace why every architectural change happened.
+- **Executable Definition of Done (`v0.2.0`)** — Deterministic, 0-token multi-tier verification gate (Tier 0 syntax, Tier 1 typecheck/lint + architecture guardrail, Tier 2 `npm test`/`pytest`/`cargo test`, Tier 3 preview smoke & DOM assertions, plus optional `.arkhim/dod.json`). Finish stays blocked and routes into a bounded repair loop until the matrix is green.
+- **Active Spatial Architecture Guardrail (`v0.2.0`)** — Save declared architecture contracts in `arkhim.arch.json` to block circular dependencies and forbidden cross-layer imports (`src/ui/ -x-> src/db/`), preview pre-flight **Impact Radius** before edits, and get **Semantic Diffs** (public symbols, routes, dependency edges) per run.
+- **Time-Travel Replay, Green Checkpoint Rollback &amp; Kill-Switch (`v0.2.0`)** — Unified `TimelineRecorder` (`replay.jsonl`), `verifiedGreen` checkpoints with post-run snapshots, 1-click rollback to the last verified green state, and immediate process/stream kill-switch.
+- **Headless Autonomous CLI Runner (`v0.2.0`)** — Run `arkhim-dive run --task "..." --sandbox docker --verify full --allow-path src/ --max-cost 0.30 --worktree` without Electron GUI, governed by a **Capability Manifest** and emitting an **Evidence Bundle** (`evidence.json` + `replay.jsonl`).
 
 ---
 

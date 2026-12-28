@@ -1,7 +1,7 @@
 {
   "name": "arkhim-harness",
   "productName": "ARKHIM",
-  "version": "0.1.2",
+  "version": "0.2.0",
   "author": "Arkhim",
   "private": false,
   "description": "Stop reading code you didn't write. A spatial IDE where you see, click, and steer AI software visually.",
