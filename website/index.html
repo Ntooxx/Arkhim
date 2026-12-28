@@ -1417,6 +1417,7 @@
         <a href="#architecture">Architecture</a>
         <a href="#runtime">Runtime</a>
         <a href="#instrument">Instrument</a>
+        <a href="#changelog">Changelog</a>
         <a href="#cta">Download</a>
       </nav>
       <div class="status"><span class="dot"></span>OPEN SOURCE</div>
@@ -1851,6 +1852,67 @@
               >
                 DOWNLOAD FREE
               </a>
+            </article>
+          </div>
+        </div>
+      </section>
+
+      <!-- CHANGELOG -->
+      <section class="sec" id="changelog">
+        <div class="wrap">
+          <div class="sec-head rv">
+            <span class="sec-num">08</span>
+            <span class="sec-label">CHANGELOG · RELEASE HISTORY</span>
+            <span class="sec-rule"></span>
+          </div>
+
+          <div class="plans" style="grid-template-columns: 1fr; gap: 18px">
+            <article class="card plan rv" style="--d: 0.05s; text-align: left">
+              <div class="plan-k">2026-12-28 · SECURITY &amp; HARDENING</div>
+              <div class="plan-name">v0.1.2 — Sandbox, Preview Auth &amp; Clean BYOK</div>
+              <p class="plan-models" style="margin-top: 10px; line-height: 1.7">
+                <strong>Fixed:</strong> Eliminated renderer XSS in skill cards
+                (DOM <code>textContent</code> instead of <code>innerHTML</code>)
+                and gated model <code>install_skill</code> behind explicit
+                operator approval.<br />
+                <strong>Hardened:</strong> Docker Sandbox now auto-enables
+                when Docker Engine is detected and routes both
+                <code>run_command</code> and <code>start_server</code> through
+                hardened containers (<code>--cap-drop=ALL</code>,
+                <code>no-new-privileges</code>, loopback-only port binding)
+                with fail-closed behavior.<br />
+                <strong>Secured:</strong> Loopback <code>/preview/</code> now
+                requires session Bearer/query-token or
+                <code>SameSite=Strict</code> cookie auth; external webview URLs
+                prompt for confirmation and disable trace/pick bridges.<br />
+                <strong>Cleaned:</strong> Scoped visual-craft prompts to
+                frontend/game work only, removed retired Stripe checkout links,
+                added <code>arkhim_*</code> token redaction in logs, restricted
+                release CI to matching semver tags, and added mock-LLM tool-loop
+                CI tests (50/50 passing).
+              </p>
+            </article>
+
+            <article class="card plan rv" style="--d: 0.1s; text-align: left">
+              <div class="plan-k">2026-12-22 · OPEN-SOURCE BYOK</div>
+              <div class="plan-name">v0.1.1 — 100% Open-Source BYOK</div>
+              <p class="plan-models" style="margin-top: 10px; line-height: 1.7">
+                Removed cloud proxy in favor of pure Bring-Your-Own-Key
+                (OpenRouter, Ollama, LM Studio, and OpenAI-compatible local
+                runtimes). Embedded multi-size Windows installer icon and
+                updated documentation.
+              </p>
+            </article>
+
+            <article class="card plan rv" style="--d: 0.15s; text-align: left">
+              <div class="plan-k">2026-12-20 · INITIAL BETA</div>
+              <div class="plan-name">v0.1.0 — Spatial IDE Launch</div>
+              <p class="plan-models" style="margin-top: 10px; line-height: 1.7">
+                First public beta featuring the Spatial Neural Map
+                (Core → Sub-Core → File Satellites), Surgical Pick, 60 FPS
+                0-Token Live Parameter Tuner, Behavior State-Machine Graph,
+                Swarm Mode, and 17+ agent tools.
+              </p>
             </article>
           </div>
         </div>
