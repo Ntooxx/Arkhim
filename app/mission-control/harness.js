@@ -97,8 +97,9 @@ class AgentHarness extends EventEmitter {
       prefs.dockerSandbox != null ? Boolean(prefs.dockerSandbox) : false;
     this.dockerImage = prefs.dockerImage || DEFAULT_DOCKER_IMAGE;
     this.dockerNetworkNone = prefs.dockerNetworkNone !== false;
+    this._dockerDetectPromise = null;
     if (prefs.dockerSandbox == null && !skipDockerAutoDetect) {
-      detectDocker(
+      this._dockerDetectPromise = detectDocker(
         this.dockerExecImpl ? { execFileImpl: this.dockerExecImpl } : {},
       )
         .then((res) => {
@@ -1657,6 +1658,9 @@ class AgentHarness extends EventEmitter {
       }
       this.stopDevServer();
       this.serverLogs = [];
+      if (this._dockerDetectPromise) {
+        await this._dockerDetectPromise;
+      }
       let proc;
       let sandboxedServer = false;
       if (this.dockerSandbox) {
@@ -1770,6 +1774,16 @@ class AgentHarness extends EventEmitter {
 
     if (name === "set_preview") {
       let url = args.url ? String(args.url).trim() : "";
+      if (
+        url &&
+        !/^https?:\/\/(127\.0\.0\.1|localhost)(:\d+)?(\/|$)/i.test(url)
+      ) {
+        return {
+          ok: false,
+          error: "EXTERNAL_PREVIEW_URL_BLOCKED",
+          detail: "Model set_preview only allows localhost/127.0.0.1 URLs.",
+        };
+      }
       if (!url && args.html_file) {
         const { rel } = safeResolve(this.workspaceRoot, args.html_file);
         const port = this.collector?.port || 4789;
@@ -1779,17 +1793,18 @@ class AgentHarness extends EventEmitter {
         url = `http://127.0.0.1:${port}/preview/${encodeURI(rel)}?v=${Date.now()}${tok}`;
       }
       if (!url) return { ok: false, error: "Provide html_file or url" };
+      const safeDetailUrl = url.replace(/([?&]token=)[^&]+/i, "$1[REDACTED]");
       this.collector?.ingest({
         type: "tool_call",
         agent: agentName,
         tool: "preview:load",
         zone: "frontend",
         label: "Live Viewport",
-        detail: `Loaded ${url}`,
+        detail: `Loaded ${safeDetailUrl}`,
         latencyMs: Math.round((performance.now() - t0) * 10) / 10,
       });
       this.emit("preview", { url });
-      return { ok: true, url };
+      return { ok: true, url: safeDetailUrl };
     }
 
     if (name === "run_command") {
@@ -1812,6 +1827,9 @@ class AgentHarness extends EventEmitter {
             command: cmd,
           };
         }
+      }
+      if (this._dockerDetectPromise) {
+        await this._dockerDetectPromise;
       }
 
       const timeout = Math.min(
