@@ -15,7 +15,15 @@ const { createPolicy } = require("./policy");
 const { scanTunableParams, applyTunedParamsToSource } = require("./tuner");
 const { SkillsManager } = require("./skills");
 const { verifyFile } = require("./verifier");
+const { analyzeWorkspace } = require("./analyzer");
 const { runDefinitionOfDone, formatDodFailurePrompt } = require("./dod");
+const {
+  loadArchitectureContract,
+  saveArchitectureContract,
+  evaluateArchitectureDrift,
+  computeImpactRadius,
+  computeSemanticDiff,
+} = require("./arch-guard");
 const { analyzeBehavior } = require("./behavior");
 const { lookupSymbol, findSymbolReferences } = require("./analyzer");
 const { DiffReviewStore } = require("./workbench-ops");
@@ -98,6 +106,9 @@ class AgentHarness extends EventEmitter {
     this.autoVerify = prefs.autoVerify !== false;
     this.dodEnabled = prefs.dodEnabled !== false;
     this.lastDodReport = null;
+    this.lastSemanticDiff = null;
+    this.lastArchDrift = null;
+    this._runArchBaseline = null;
     this.dockerSandbox =
       prefs.dockerSandbox != null ? Boolean(prefs.dockerSandbox) : false;
     this.dockerImage = prefs.dockerImage || DEFAULT_DOCKER_IMAGE;
@@ -484,6 +495,8 @@ class AgentHarness extends EventEmitter {
         enabled: this.autoVerify,
         dodEnabled: this.dodEnabled,
         lastDod: this.lastDodReport,
+        lastArchDrift: this.lastArchDrift,
+        lastSemanticDiff: this.lastSemanticDiff,
         recent: this.verification.recent.slice(0, 15),
       },
       auditChain: this.logger
@@ -532,6 +545,32 @@ class AgentHarness extends EventEmitter {
       fetchImpl: this.fetch,
       customBaseUrl,
     });
+  }
+
+  saveArchitectureContract(opts = {}) {
+    const res = saveArchitectureContract(this.workspaceRoot, opts);
+    this.lastArchDrift = evaluateArchitectureDrift(
+      analyzeWorkspace(this.workspaceRoot),
+      res.contract,
+    );
+    return res;
+  }
+
+  checkArchitectureDrift() {
+    const contract = loadArchitectureContract(this.workspaceRoot);
+    const analysis =
+      contract && !contract.invalid
+        ? analyzeWorkspace(this.workspaceRoot)
+        : null;
+    const drift = evaluateArchitectureDrift(analysis, contract);
+    this.lastArchDrift = { ...drift, ts: Date.now() };
+    this.emit("archDrift", this.lastArchDrift);
+    return this.lastArchDrift;
+  }
+
+  previewImpactRadius(relPath) {
+    const snap = this._runArchBaseline || analyzeWorkspace(this.workspaceRoot);
+    return computeImpactRadius(snap, relPath);
   }
 
   async runDodCheck({ touchedFiles = [], previewUrl = "" } = {}) {
@@ -1498,12 +1537,17 @@ class AgentHarness extends EventEmitter {
           repairHint: `DETERMINISTIC VERIFY FAILED on ${rel}${check.line ? ` line ${check.line}` : ""}: ${check.message}. Fix this immediately using replace_lines or edit_file before finishing.`,
         };
       }
+      const impact = this.previewImpactRadius(rel);
+      if (impact.directDependents.length > 0) {
+        this.emit("impact", impact);
+      }
       return {
         ok: true,
         path: rel,
         lines: nextLines,
         verified: true,
         autoRepaired: Boolean(check.autoRepaired),
+        ...(impact.directDependents.length > 0 ? { impactRadius: impact } : {}),
       };
     }
 
@@ -2178,6 +2222,7 @@ class AgentHarness extends EventEmitter {
     this.recordAgentRun(runRecord);
 
     try {
+      this._runArchBaseline = analyzeWorkspace(this.workspaceRoot);
       let completedNaturally = false;
       let autoNudges = 0;
       let dodRepairAttempts = 0;
@@ -2423,6 +2468,25 @@ class AgentHarness extends EventEmitter {
           });
         }
       }
+      // Compute 0-token Semantic Diff & Architecture Drift summary after edits
+      if (writeTurns > 0 && this._runArchBaseline) {
+        try {
+          const afterSnap = analyzeWorkspace(this.workspaceRoot);
+          const semDiff = computeSemanticDiff(this._runArchBaseline, afterSnap);
+          this.lastSemanticDiff = { ...semDiff, ts: Date.now() };
+          runRecord.semanticDiff = semDiff.summaryLines;
+          this.emit("semanticDiff", this.lastSemanticDiff);
+          const archContract = loadArchitectureContract(this.workspaceRoot);
+          if (archContract) {
+            this.lastArchDrift = {
+              ...evaluateArchitectureDrift(afterSnap, archContract),
+              ts: Date.now(),
+            };
+            this.emit("archDrift", this.lastArchDrift);
+          }
+        } catch {}
+      }
+      this._runArchBaseline = null;
       // Auto-load index.html into Live Visual Viewport if files were written and preview wasn't triggered yet
       if (
         !previewEmitted &&

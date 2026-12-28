@@ -10,6 +10,11 @@ const fs = require("node:fs");
 const path = require("node:path");
 const { execFile } = require("node:child_process");
 const { verifyFile } = require("./verifier");
+const { analyzeWorkspace } = require("./analyzer");
+const {
+  loadArchitectureContract,
+  evaluateArchitectureDrift,
+} = require("./arch-guard");
 const { buildSanitizedChildEnv } = require("./harness-tools");
 const { runInDockerSandbox } = require("./sandbox");
 
@@ -338,6 +343,26 @@ async function runDefinitionOfDone({
         syntaxFailures.length === 0
           ? `All ${filesToVerify.length} modified file(s) passed syntax verification.`
           : syntaxFailures.join("\n"),
+    });
+  }
+
+  // Tier 1 (Arch Guard): Active architecture contract check (arkhim.arch.json)
+  const archContract = loadArchitectureContract(workspaceRoot);
+  if (archContract) {
+    const tArch = performance.now();
+    const archAnalysis = archContract.invalid
+      ? null
+      : analyzeWorkspace(workspaceRoot);
+    const drift = evaluateArchitectureDrift(archAnalysis, archContract);
+    matrix.push({
+      id: "tier1:arch-guard",
+      tier: 1,
+      label: "Architecture Guardrail (arkhim.arch.json)",
+      ok: drift.ok,
+      durationMs: Math.round((performance.now() - tArch) * 10) / 10,
+      detail: drift.ok
+        ? drift.summary
+        : drift.violations.map((v) => `- ${v.detail}`).join("\n"),
     });
   }
 
