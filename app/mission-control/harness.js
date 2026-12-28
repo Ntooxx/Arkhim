@@ -24,6 +24,7 @@ const {
   computeImpactRadius,
   computeSemanticDiff,
 } = require("./arch-guard");
+const { TimelineRecorder } = require("./replay");
 const { analyzeBehavior } = require("./behavior");
 const { lookupSymbol, findSymbolReferences } = require("./analyzer");
 const { DiffReviewStore } = require("./workbench-ops");
@@ -62,6 +63,7 @@ class AgentHarness extends EventEmitter {
     logger = null,
     dockerExecImpl = null,
     previewFetchImpl = null,
+    capabilities = null,
     skipDockerAutoDetect = false,
   } = {}) {
     super();
@@ -74,6 +76,7 @@ class AgentHarness extends EventEmitter {
     this.logger = logger;
     this.dockerExecImpl = dockerExecImpl;
     this.previewFetchImpl = previewFetchImpl;
+    this.capabilities = capabilities || null;
     this.pendingVisionFrame = null;
 
     const prefs = store ? store.getPreferences() : {};
@@ -156,6 +159,7 @@ class AgentHarness extends EventEmitter {
     this.pendingGates = new Map();
     this.checkpoints = [];
     this.currentCheckpoint = null;
+    this.timeline = new TimelineRecorder();
     this.explainCache = new Map(); // contentHash -> 1-sentence AI summary
     this.usage = {
       promptTokens: 0,
@@ -499,6 +503,15 @@ class AgentHarness extends EventEmitter {
         lastSemanticDiff: this.lastSemanticDiff,
         recent: this.verification.recent.slice(0, 15),
       },
+      timeline: this.timeline.list({ limit: 80 }),
+      greenCheckpoints: this.checkpoints
+        .filter((cp) => cp.verifiedGreen)
+        .map((cp) => ({
+          id: cp.id,
+          label: cp.label,
+          ts: cp.ts,
+          files: Array.from(cp.files.keys()),
+        })),
       auditChain: this.logger
         ? this.logger.verifyAuditChain()
         : { ok: true, count: 0, intact: true },
@@ -590,6 +603,18 @@ class AgentHarness extends EventEmitter {
     });
     this.lastDodReport = { ...report, ts: Date.now() };
     this.emit("dod", this.lastDodReport);
+    this.timeline.record({
+      kind: "dod",
+      label: report.ok
+        ? `DoD GREEN (${report.passed}/${report.total})`
+        : `DoD RED (${report.failed} failed)`,
+      detail: report.matrix
+        .map((m) => `${m.ok ? "✓" : "✗"} [T${m.tier}] ${m.label}`)
+        .join(" | "),
+      ok: report.ok,
+      checkpointId: this.currentCheckpoint?.id || null,
+    });
+    this.emit("timeline", this.timeline.list({ limit: 80 }));
     if (report.total > 0) {
       this.collector?.ingest({
         type: "test_run",
@@ -775,6 +800,100 @@ class AgentHarness extends EventEmitter {
       removed,
       checkpoints: this.checkpoints.length,
     };
+  }
+
+  rollbackToLastGreenCheckpoint() {
+    let greenIdx = -1;
+    for (let i = this.checkpoints.length - 1; i >= 0; i--) {
+      if (this.checkpoints[i].verifiedGreen) {
+        greenIdx = i;
+        break;
+      }
+    }
+    if (greenIdx === -1) {
+      return { ok: false, error: "NO_GREEN_CHECKPOINT" };
+    }
+    const targetCp = this.checkpoints[greenIdx];
+    const undone = [];
+    const restored = new Set();
+    const removed = new Set();
+
+    // Unwind every checkpoint strictly after the last verified green checkpoint
+    while (this.checkpoints.length - 1 > greenIdx) {
+      const cp = this.checkpoints.pop();
+      undone.push(cp.id);
+      for (const [rel, snap] of cp.files.entries()) {
+        const { full } = safeResolve(this.workspaceRoot, rel);
+        if (snap.existed) {
+          fs.mkdirSync(path.dirname(full), { recursive: true });
+          fs.writeFileSync(full, snap.content, "utf8");
+          restored.add(rel);
+        } else {
+          if (fs.existsSync(full)) fs.unlinkSync(full);
+          removed.add(rel);
+          restored.add(rel);
+        }
+      }
+    }
+
+    // Ensure the green checkpoint's post-run files are intact on disk
+    if (targetCp.afterFiles) {
+      for (const [rel, content] of targetCp.afterFiles.entries()) {
+        const { full } = safeResolve(this.workspaceRoot, rel);
+        fs.mkdirSync(path.dirname(full), { recursive: true });
+        fs.writeFileSync(full, content, "utf8");
+        restored.add(rel);
+      }
+    }
+
+    this.brokenFiles.clear();
+    const entry = this.timeline.record({
+      kind: "rollback",
+      label: `Rollback -> Green Checkpoint (${targetCp.id})`,
+      detail: `Reverted ${undone.length} checkpoint(s); restored ${restored.size} file(s) to "${targetCp.label.slice(0, 48)}"`,
+      ok: true,
+      checkpointId: targetCp.id,
+    });
+    this.emit("timeline", this.timeline.list({ limit: 80 }));
+    this.emit("usage", this.usageSnapshot());
+    return {
+      ok: true,
+      checkpointId: targetCp.id,
+      label: targetCp.label,
+      undoneCount: undone.length,
+      restored: Array.from(restored),
+      removed: Array.from(removed),
+      timelineEntry: entry,
+    };
+  }
+
+  killSwitch({ rollbackToGreen = false } = {}) {
+    this.stop();
+    this.stopDevServer();
+    for (const [id, resolver] of this.pendingGates.entries()) {
+      try {
+        resolver("rejected");
+      } catch {}
+      this.pendingGates.delete(id);
+    }
+    this.timeline.record({
+      kind: "kill_switch",
+      label: "Kill-Switch Activated",
+      detail: rollbackToGreen
+        ? "Halted agent + dev server and rolling back to last green checkpoint."
+        : "Halted agent + dev server immediately.",
+      ok: true,
+    });
+    let rollback = null;
+    if (rollbackToGreen) {
+      rollback = this.rollbackToLastGreenCheckpoint();
+    }
+    this.emit("timeline", this.timeline.list({ limit: 80 }));
+    return { ok: true, halted: true, rollback };
+  }
+
+  getTimeline({ kind = null, limit = 150 } = {}) {
+    return this.timeline.list({ kind, limit });
   }
 
   saveWorkspaceFile(relPath, content) {
@@ -1330,8 +1449,36 @@ class AgentHarness extends EventEmitter {
       return { ok: false, error: msg };
     } finally {
       if (this.currentCheckpoint && this.currentCheckpoint.files.size > 0) {
+        const dodPassed =
+          this.lastDodReport &&
+          this.lastDodReport.ts >= this.currentCheckpoint.ts
+            ? Boolean(this.lastDodReport.ok)
+            : this.brokenFiles.size === 0;
+        this.currentCheckpoint.verifiedGreen = dodPassed;
+        this.currentCheckpoint.afterFiles = new Map();
+        for (const rel of this.currentCheckpoint.files.keys()) {
+          try {
+            const { full } = safeResolve(this.workspaceRoot, rel);
+            if (fs.existsSync(full)) {
+              this.currentCheckpoint.afterFiles.set(
+                rel,
+                fs.readFileSync(full, "utf8"),
+              );
+            }
+          } catch {}
+        }
         this.checkpoints.push(this.currentCheckpoint);
         if (this.checkpoints.length > 20) this.checkpoints.shift();
+        this.timeline.record({
+          kind: "checkpoint",
+          label: dodPassed
+            ? `Green Checkpoint (${this.currentCheckpoint.id})`
+            : `Unverified Checkpoint (${this.currentCheckpoint.id})`,
+          detail: `${this.currentCheckpoint.files.size} file(s): ${Array.from(this.currentCheckpoint.files.keys()).join(", ")}`,
+          ok: dodPassed,
+          checkpointId: this.currentCheckpoint.id,
+        });
+        this.emit("timeline", this.timeline.list({ limit: 80 }));
         this.emit("usage", {
           ...this.usage,
           checkpoints: this.checkpoints.length,
@@ -1354,6 +1501,43 @@ class AgentHarness extends EventEmitter {
           ? `Local (${this.model.split("/").pop()})`
           : `${this.backend.toUpperCase()} CLI`);
     const t0 = performance.now();
+
+    if (
+      this.capabilities &&
+      ["write_file", "edit_file", "replace_lines", "delete_file"].includes(name)
+    ) {
+      const allowed = this.capabilities.allowedWritePaths;
+      if (Array.isArray(allowed) && allowed.length > 0 && args.path) {
+        const normTarget = String(args.path)
+          .replace(/\\/g, "/")
+          .replace(/^\.\/+/, "")
+          .replace(/^\/+/, "");
+        const permitted = allowed.some((prefix) => {
+          const clean = prefix.endsWith("/") ? prefix : `${prefix}/`;
+          return normTarget === prefix || normTarget.startsWith(clean);
+        });
+        if (!permitted) {
+          return {
+            ok: false,
+            error: "CAPABILITY_PATH_DENIED",
+            path: normTarget,
+            allowedWritePaths: allowed,
+          };
+        }
+      }
+    }
+
+    if (
+      this.capabilities &&
+      this.capabilities.allowShell === false &&
+      ["run_command", "start_server"].includes(name)
+    ) {
+      return {
+        ok: false,
+        error: "CAPABILITY_SHELL_DISABLED",
+        detail: "Shell execution is disabled by the capability manifest.",
+      };
+    }
 
     if (name === "list_files") {
       const { full, rel } = safeResolve(this.workspaceRoot, args.dir || "");
