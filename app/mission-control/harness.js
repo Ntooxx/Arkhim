@@ -15,6 +15,7 @@ const { createPolicy } = require("./policy");
 const { scanTunableParams, applyTunedParamsToSource } = require("./tuner");
 const { SkillsManager } = require("./skills");
 const { verifyFile } = require("./verifier");
+const { runDefinitionOfDone, formatDodFailurePrompt } = require("./dod");
 const { analyzeBehavior } = require("./behavior");
 const { lookupSymbol, findSymbolReferences } = require("./analyzer");
 const { DiffReviewStore } = require("./workbench-ops");
@@ -52,6 +53,7 @@ class AgentHarness extends EventEmitter {
     capturePreviewImpl = null,
     logger = null,
     dockerExecImpl = null,
+    previewFetchImpl = null,
     skipDockerAutoDetect = false,
   } = {}) {
     super();
@@ -63,6 +65,7 @@ class AgentHarness extends EventEmitter {
     this.capturePreviewImpl = capturePreviewImpl;
     this.logger = logger;
     this.dockerExecImpl = dockerExecImpl;
+    this.previewFetchImpl = previewFetchImpl;
     this.pendingVisionFrame = null;
 
     const prefs = store ? store.getPreferences() : {};
@@ -93,6 +96,8 @@ class AgentHarness extends EventEmitter {
       : 16000;
     this.memoryEnabled = prefs.memoryEnabled !== false;
     this.autoVerify = prefs.autoVerify !== false;
+    this.dodEnabled = prefs.dodEnabled !== false;
+    this.lastDodReport = null;
     this.dockerSandbox =
       prefs.dockerSandbox != null ? Boolean(prefs.dockerSandbox) : false;
     this.dockerImage = prefs.dockerImage || DEFAULT_DOCKER_IMAGE;
@@ -231,6 +236,8 @@ class AgentHarness extends EventEmitter {
       maxTokens: this.maxTokens,
       memoryEnabled: this.memoryEnabled,
       autoVerify: this.autoVerify,
+      dodEnabled: this.dodEnabled,
+      lastDod: this.lastDodReport,
       dockerSandbox: this.dockerSandbox,
       dockerImage: this.dockerImage,
       dockerNetworkNone: this.dockerNetworkNone,
@@ -263,6 +270,7 @@ class AgentHarness extends EventEmitter {
     maxTokens,
     memoryEnabled,
     autoVerify,
+    dodEnabled,
     dockerSandbox,
     dockerImage,
     dockerNetworkNone,
@@ -325,6 +333,9 @@ class AgentHarness extends EventEmitter {
     if (typeof autoVerify === "boolean") {
       this.autoVerify = autoVerify;
     }
+    if (typeof dodEnabled === "boolean") {
+      this.dodEnabled = dodEnabled;
+    }
     if (typeof dockerSandbox === "boolean") {
       this.dockerSandbox = dockerSandbox;
     }
@@ -353,6 +364,7 @@ class AgentHarness extends EventEmitter {
       maxTokens: this.maxTokens,
       memoryEnabled: this.memoryEnabled,
       autoVerify: this.autoVerify,
+      dodEnabled: this.dodEnabled,
       dockerSandbox: this.dockerSandbox,
       dockerImage: this.dockerImage,
       dockerNetworkNone: this.dockerNetworkNone,
@@ -470,6 +482,8 @@ class AgentHarness extends EventEmitter {
       verification: {
         ...this.verification,
         enabled: this.autoVerify,
+        dodEnabled: this.dodEnabled,
+        lastDod: this.lastDodReport,
         recent: this.verification.recent.slice(0, 15),
       },
       auditChain: this.logger
@@ -518,6 +532,44 @@ class AgentHarness extends EventEmitter {
       fetchImpl: this.fetch,
       customBaseUrl,
     });
+  }
+
+  async runDodCheck({ touchedFiles = [], previewUrl = "" } = {}) {
+    if (this._dockerDetectPromise) {
+      await this._dockerDetectPromise;
+    }
+    const report = await runDefinitionOfDone({
+      workspaceRoot: this.workspaceRoot,
+      touchedFiles,
+      brokenFiles: Array.from(this.brokenFiles),
+      previewUrl: previewUrl || this.devServerUrl || "",
+      dockerSandbox: this.dockerSandbox,
+      dockerImage: this.dockerImage,
+      dockerNetworkNone: this.dockerNetworkNone,
+      dockerExecImpl: this.dockerExecImpl,
+      fetchImpl: this.previewFetchImpl || globalThis.fetch,
+    });
+    this.lastDodReport = { ...report, ts: Date.now() };
+    this.emit("dod", this.lastDodReport);
+    if (report.total > 0) {
+      this.collector?.ingest({
+        type: "test_run",
+        agent: "DoD Gate",
+        zone: "tests",
+        label: report.ok
+          ? `DoD GREEN (${report.passed}/${report.total})`
+          : `DoD RED (${report.failed} failed)`,
+        detail: report.ok
+          ? `All ${report.total} Definition of Done check(s) passed (${report.durationMs}ms)`
+          : report.matrix
+              .filter((m) => !m.ok)
+              .map((m) => `[T${m.tier}] ${m.label}`)
+              .join(" · "),
+        status: report.ok ? "ok" : "error",
+        latencyMs: report.durationMs,
+      });
+    }
+    return this.lastDodReport;
   }
 
   async runPostEditVerification(fullPath, relPath) {
@@ -2128,6 +2180,7 @@ class AgentHarness extends EventEmitter {
     try {
       let completedNaturally = false;
       let autoNudges = 0;
+      let dodRepairAttempts = 0;
       let writeTurns = 0;
       let previewEmitted = false;
       let noWriteStreak = 0;
@@ -2188,6 +2241,44 @@ class AgentHarness extends EventEmitter {
                 "Do not narrate or announce plans — invoke write_file right now to create the files directly.",
             });
             continue;
+          }
+          if (this.dodEnabled && writeTurns > 0) {
+            this.emit("status", {
+              running: true,
+              progress: 94,
+              text: "RUNNING DEFINITION OF DONE MATRIX (0 tokens)...",
+            });
+            const dodReport = await this.runDodCheck({
+              touchedFiles: Array.from(filesTouched),
+              previewUrl: this.devServerUrl || "",
+            });
+            if (!dodReport.ok) {
+              if (
+                dodRepairAttempts < dodReport.maxRepairAttempts &&
+                turn + 1 < maxTurns
+              ) {
+                dodRepairAttempts++;
+                this.emit("status", {
+                  running: true,
+                  progress: 75,
+                  text: `DoD BLOCKED (${dodReport.failed} failed) · Repair ${dodRepairAttempts}/${dodReport.maxRepairAttempts}`,
+                });
+                this.messages.push({
+                  role: "user",
+                  content: formatDodFailurePrompt(
+                    dodReport,
+                    dodRepairAttempts,
+                    dodReport.maxRepairAttempts,
+                  ),
+                });
+                continue;
+              }
+              const failedList = dodReport.matrix
+                .filter((m) => !m.ok)
+                .map((m) => `- [Tier ${m.tier}] ${m.label}`)
+                .join("\n");
+              finalText = `${finalText ? `${finalText}\n\n` : ""}⚠️ Definition of Done gate still failing after ${dodRepairAttempts} repair attempt(s):\n${failedList}`;
+            }
           }
           completedNaturally = true;
           break;

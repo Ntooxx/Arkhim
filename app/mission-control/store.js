@@ -158,6 +158,7 @@ class MissionStore {
     maxTokens,
     memoryEnabled,
     autoVerify,
+    dodEnabled,
     dockerSandbox,
     dockerImage,
     dockerNetworkNone,
@@ -209,6 +210,9 @@ class MissionStore {
     if (typeof autoVerify === "boolean") {
       this.data.autoVerify = autoVerify;
     }
+    if (typeof dodEnabled === "boolean") {
+      this.data.dodEnabled = dodEnabled;
+    }
     if (typeof dockerSandbox === "boolean") {
       this.data.dockerSandbox = dockerSandbox;
     }
@@ -259,6 +263,7 @@ class MissionStore {
         : 16000,
       memoryEnabled: this.data.memoryEnabled !== false,
       autoVerify: this.data.autoVerify !== false,
+      dodEnabled: this.data.dodEnabled !== false,
       dockerSandbox: Boolean(this.data.dockerSandbox),
       dockerImage: this.data.dockerImage || "node:22-alpine",
       dockerNetworkNone: this.data.dockerNetworkNone !== false,
