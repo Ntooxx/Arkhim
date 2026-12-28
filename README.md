@@ -6,15 +6,15 @@
 
 *A new generation of open-source IDE, built for AI and programmers.*
 
-[![Version](https://img.shields.io/badge/release-v0.1.1--beta-ffffff?style=flat-square&labelColor=0a0a0d)](https://github.com/Ntooxx/Arkhim/releases)
+[![Version](https://img.shields.io/badge/release-v0.1.2--beta-ffffff?style=flat-square&labelColor=0a0a0d)](https://github.com/Ntooxx/Arkhim/releases)
 [![License](https://img.shields.io/badge/license-Apache%202.0-ffffff?style=flat-square&labelColor=0a0a0d)](./LICENSE)
-[![Tests](https://img.shields.io/badge/tests-47%20unit%20%2B%2017%20E2E-ffffff?style=flat-square&labelColor=0a0a0d)](#verification--testing)
+[![Tests](https://img.shields.io/badge/tests-50%20unit%20%2B%2017%20E2E-ffffff?style=flat-square&labelColor=0a0a0d)](#verification--testing)
 [![Website](https://img.shields.io/badge/site-arkhim.dev-ffffff?style=flat-square&labelColor=0a0a0d)](https://arkhim.dev)
-[![Download](https://img.shields.io/badge/Windows-Installer%20.exe-ffffff?style=flat-square&labelColor=0a0a0d)](https://github.com/Ntooxx/Arkhim/releases/latest/download/ARKHIM-0.1.1-win-x64-Setup.exe)
+[![Download](https://img.shields.io/badge/Windows-Installer%20.exe-ffffff?style=flat-square&labelColor=0a0a0d)](https://github.com/Ntooxx/Arkhim/releases/latest/download/ARKHIM-0.1.2-win-x64-Setup.exe)
 
 <br />
 
-**[Watch 1-Minute Live Demo Video](https://arkhim.dev/screenshots/demo.mp4)** · **[Download Windows Installer](https://github.com/Ntooxx/Arkhim/releases/latest/download/ARKHIM-0.1.1-win-x64-Setup.exe)** · **[Visit arkhim.dev](https://arkhim.dev)**
+**[Watch 1-Minute Live Demo Video](https://arkhim.dev/screenshots/demo.mp4)** · **[Download Windows Installer](https://github.com/Ntooxx/Arkhim/releases/latest/download/ARKHIM-0.1.2-win-x64-Setup.exe)** · **[Visit arkhim.dev](https://arkhim.dev)**
 
 <br />
 
