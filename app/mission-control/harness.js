@@ -36,6 +36,7 @@ const {
 } = require("./harness-llm");
 const {
   DEFAULT_DOCKER_IMAGE,
+  buildDockerServerSpec,
   detectDocker,
   runInDockerSandbox,
 } = require("./sandbox");
@@ -51,6 +52,7 @@ class AgentHarness extends EventEmitter {
     capturePreviewImpl = null,
     logger = null,
     dockerExecImpl = null,
+    skipDockerAutoDetect = false,
   } = {}) {
     super();
     this.workspaceRoot = path.resolve(workspaceRoot || process.cwd());
@@ -91,9 +93,24 @@ class AgentHarness extends EventEmitter {
       : 16000;
     this.memoryEnabled = prefs.memoryEnabled !== false;
     this.autoVerify = prefs.autoVerify !== false;
-    this.dockerSandbox = Boolean(prefs.dockerSandbox);
+    this.dockerSandbox =
+      prefs.dockerSandbox != null ? Boolean(prefs.dockerSandbox) : false;
     this.dockerImage = prefs.dockerImage || DEFAULT_DOCKER_IMAGE;
     this.dockerNetworkNone = prefs.dockerNetworkNone !== false;
+    if (prefs.dockerSandbox == null && !skipDockerAutoDetect) {
+      detectDocker(
+        this.dockerExecImpl ? { execFileImpl: this.dockerExecImpl } : {},
+      )
+        .then((res) => {
+          if (
+            res?.available &&
+            this.store?.getPreferences?.()?.dockerSandbox == null
+          ) {
+            this.dockerSandbox = true;
+          }
+        })
+        .catch(() => {});
+    }
     this.concurrencyLimit = Number.isFinite(Number(prefs.concurrencyLimit))
       ? Number(prefs.concurrencyLimit)
       : 3;
@@ -1640,16 +1657,46 @@ class AgentHarness extends EventEmitter {
       }
       this.stopDevServer();
       this.serverLogs = [];
-      const shell = process.platform === "win32" ? "powershell.exe" : "sh";
-      const shellArgs =
-        process.platform === "win32"
-          ? ["-NoProfile", "-Command", cmd]
-          : ["-c", cmd];
-      const proc = spawn(shell, shellArgs, {
-        cwd: this.workspaceRoot,
-        env: buildSanitizedChildEnv(),
-        stdio: ["ignore", "pipe", "pipe"],
-      });
+      let proc;
+      let sandboxedServer = false;
+      if (this.dockerSandbox) {
+        const probe = await detectDocker(
+          this.dockerExecImpl ? { execFileImpl: this.dockerExecImpl } : {},
+        );
+        if (!probe?.available) {
+          return {
+            ok: false,
+            sandboxed: true,
+            error: "DOCKER_DAEMON_UNAVAILABLE",
+            detail:
+              probe?.detail ||
+              "Docker sandbox is enabled, but Docker daemon is unavailable. Refusing to start unsandboxed host server.",
+          };
+        }
+        const spec = buildDockerServerSpec({
+          workspaceRoot: this.workspaceRoot,
+          command: cmd,
+          readyUrl,
+          image: this.dockerImage,
+        });
+        proc = spawn(spec.bin, spec.args, {
+          cwd: this.workspaceRoot,
+          env: buildSanitizedChildEnv(),
+          stdio: ["ignore", "pipe", "pipe"],
+        });
+        sandboxedServer = true;
+      } else {
+        const shell = process.platform === "win32" ? "powershell.exe" : "sh";
+        const shellArgs =
+          process.platform === "win32"
+            ? ["-NoProfile", "-Command", cmd]
+            : ["-c", cmd];
+        proc = spawn(shell, shellArgs, {
+          cwd: this.workspaceRoot,
+          env: buildSanitizedChildEnv(),
+          stdio: ["ignore", "pipe", "pipe"],
+        });
+      }
       this.devServerProc = proc;
       this.devServerUrl = readyUrl;
 
@@ -1697,6 +1744,7 @@ class AgentHarness extends EventEmitter {
       this.emit("preview", { url: readyUrl });
       return {
         ok: true,
+        sandboxed: sandboxedServer,
         url: readyUrl,
         pid: proc.pid,
         recentLogs: this.serverLogs.slice(-8).map((l) => l.text),
@@ -1725,7 +1773,10 @@ class AgentHarness extends EventEmitter {
       if (!url && args.html_file) {
         const { rel } = safeResolve(this.workspaceRoot, args.html_file);
         const port = this.collector?.port || 4789;
-        url = `http://127.0.0.1:${port}/preview/${encodeURI(rel)}?v=${Date.now()}`;
+        const tok = this.collector?.token
+          ? `&token=${encodeURIComponent(this.collector.token)}`
+          : "";
+        url = `http://127.0.0.1:${port}/preview/${encodeURI(rel)}?v=${Date.now()}${tok}`;
       }
       if (!url) return { ok: false, error: "Provide html_file or url" };
       this.collector?.ingest({
@@ -1824,6 +1875,14 @@ class AgentHarness extends EventEmitter {
     }
 
     if (name === "install_skill") {
+      const decision = await this.requireOperatorGate(
+        agentName,
+        `install_skill:${String(args.name || "").slice(0, 48)}`,
+        `Approve installing custom skill "${String(args.name || "").slice(0, 48)}" into system prompt?`,
+      );
+      if (decision !== "allowed") {
+        return { ok: false, error: "SKILL_INSTALL_REJECTED_BY_OPERATOR" };
+      }
       const res = this.skills.installCustomSkill({
         name: args.name,
         content: args.content,
@@ -2262,7 +2321,10 @@ class AgentHarness extends EventEmitter {
         fs.existsSync(path.join(this.workspaceRoot, "index.html"))
       ) {
         const port = this.collector?.port || 4789;
-        const autoUrl = `http://127.0.0.1:${port}/preview/index.html?v=${Date.now()}`;
+        const tok = this.collector?.token
+          ? `&token=${encodeURIComponent(this.collector.token)}`
+          : "";
+        const autoUrl = `http://127.0.0.1:${port}/preview/index.html?v=${Date.now()}${tok}`;
         this.emit("preview", { url: autoUrl });
       }
       if (this.running && !completedNaturally) {

@@ -52,7 +52,7 @@ function globalSkillsDir() {
   return path.join(os.homedir(), ".arkhim-dive", "skills");
 }
 
-function loadMarkdownSkillsFrom(dir) {
+function loadMarkdownSkillsFrom(dir, source = "global") {
   const out = [];
   if (!dir || !fs.existsSync(dir)) return out;
   try {
@@ -74,6 +74,8 @@ function loadMarkdownSkillsFrom(dir) {
           : name.replace(/\.md$/i, ""),
         description: content.replace(/^#.*$/m, "").trim().slice(0, 110),
         builtin: false,
+        source,
+        requiresApproval: source === "workspace",
         file: full,
         prompt: content.slice(0, 3000),
       });
@@ -95,11 +97,18 @@ class SkillsManager {
   }
 
   list(workspaceRoot = "") {
-    const customGlobal = loadMarkdownSkillsFrom(this.skillsDir);
+    const customGlobal = loadMarkdownSkillsFrom(this.skillsDir, "global");
     const customWorkspace = workspaceRoot
-      ? loadMarkdownSkillsFrom(path.join(workspaceRoot, ".arkhim", "skills"))
+      ? loadMarkdownSkillsFrom(
+          path.join(workspaceRoot, ".arkhim", "skills"),
+          "workspace",
+        )
       : [];
-    const merged = [...BUILTIN_SKILLS, ...customGlobal, ...customWorkspace];
+    const merged = [
+      ...BUILTIN_SKILLS.map((s) => ({ ...s, source: "builtin" })),
+      ...customGlobal,
+      ...customWorkspace,
+    ];
     const dedup = new Map();
     for (const s of merged) {
       dedup.set(s.id, { ...s, enabled: this.enabledIds.has(s.id) });

@@ -3,7 +3,7 @@ name: Release Windows Desktop Installer
 on:
   push:
     tags:
-      - "v*"
+      - "v[0-9]+.[0-9]+.[0-9]+"
   workflow_dispatch:
 
 permissions:
@@ -24,6 +24,17 @@ jobs:
 
       - name: Install dependencies
         run: npm ci
+
+      - name: Verify release tag matches package.json version
+        if: startsWith(github.ref, 'refs/tags/v')
+        shell: pwsh
+        run: |
+          $tagVer = "${{ github.ref_name }}".TrimStart("v")
+          $pkgVer = (Get-Content package.json -Raw | ConvertFrom-Json).version
+          if ($tagVer -ne $pkgVer) {
+            Write-Error "Tag v$tagVer does not match package.json version $pkgVer"
+            exit 1
+          }
 
       - name: Run formatting & unit test suite
         run: npm run check

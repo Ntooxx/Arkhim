@@ -135,6 +135,38 @@ class MissionCollector extends EventEmitter {
     return ev;
   }
 
+  isTokenMatch(candidate) {
+    const val = String(candidate || "");
+    if (!val || val.length !== this.token.length) return false;
+    try {
+      return crypto.timingSafeEqual(
+        Buffer.from(val, "utf8"),
+        Buffer.from(this.token, "utf8"),
+      );
+    } catch {
+      return false;
+    }
+  }
+
+  isPreviewAuthorized(req, url) {
+    const origin = String(req.headers?.origin || "");
+    if (
+      origin &&
+      !/^https?:\/\/(127\.0\.0\.1|localhost)(:\d+)?$/i.test(origin)
+    ) {
+      return { ok: false, setCookie: false };
+    }
+    if (this.isAuthorized(req)) return { ok: true, setCookie: false };
+    const queryToken = url.searchParams.get("token") || "";
+    if (this.isTokenMatch(queryToken)) return { ok: true, setCookie: true };
+    const cookieHeader = String(req.headers?.cookie || "");
+    const match = cookieHeader.match(/(?:^|;\s*)arkhim_preview_token=([^;]+)/);
+    if (match && this.isTokenMatch(decodeURIComponent(match[1]))) {
+      return { ok: true, setCookie: false };
+    }
+    return { ok: false, setCookie: false };
+  }
+
   isAuthorized(req) {
     const header = String(req.headers?.authorization || "");
     const expected = `Bearer ${this.token}`;
@@ -186,7 +218,13 @@ class MissionCollector extends EventEmitter {
         }
 
         // Preview route serves safe static web files inside workspace only (blocks dotfiles/secrets).
+        // Requires Bearer token, ?token=<sessionToken>, or SameSite=Strict preview cookie.
         if (req.method === "GET" && url.pathname.startsWith("/preview/")) {
+          const auth = this.isPreviewAuthorized(req, url);
+          if (!auth.ok) {
+            res.writeHead(401, { "Content-Type": "text/plain" });
+            return res.end("Unauthorized preview request");
+          }
           const rel = decodeURIComponent(
             url.pathname.slice("/preview/".length),
           );
@@ -219,10 +257,15 @@ class MissionCollector extends EventEmitter {
               ".webp": "image/webp",
               ".wasm": "application/wasm",
             }[ext] || "application/octet-stream";
-          res.writeHead(200, {
+          const headers = {
             "Content-Type": mime,
             "Cache-Control": "no-store",
-          });
+          };
+          if (auth.setCookie) {
+            headers["Set-Cookie"] =
+              `arkhim_preview_token=${encodeURIComponent(this.token)}; HttpOnly; SameSite=Strict; Path=/preview/`;
+          }
+          res.writeHead(200, headers);
           return fs.createReadStream(full).pipe(res);
         }
 

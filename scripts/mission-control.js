@@ -212,7 +212,10 @@ app.whenReady().then(async () => {
     for (const rel of ["index.html", "public/index.html", "dist/index.html"]) {
       const full = path.join(wsRoot, rel);
       if (fs.existsSync(full)) {
-        return `http://127.0.0.1:${port}/preview/${encodeURI(rel)}?v=${Date.now()}`;
+        const tok = collector?.token
+          ? `&token=${encodeURIComponent(collector.token)}`
+          : "";
+        return `http://127.0.0.1:${port}/preview/${encodeURI(rel)}?v=${Date.now()}${tok}`;
       }
     }
     return "";

@@ -6,7 +6,7 @@ const os = require("node:os");
 const crypto = require("node:crypto");
 
 const SECRET_RE =
-  /(sk-or-v1-[A-Za-z0-9_-]{8,}|sk-[A-Za-z0-9_-]{16,}|Bearer\s+[A-Za-z0-9._-]{12,})/gi;
+  /(sk-or-v1-[A-Za-z0-9_-]{8,}|sk-[A-Za-z0-9_-]{16,}|arkhim_[A-Za-z0-9_-]{8,}|Bearer\s+[A-Za-z0-9._-]{12,})/gi;
 
 function redactSecrets(input) {
   if (typeof input === "string") {

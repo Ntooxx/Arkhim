@@ -93,12 +93,14 @@ Traditional IDEs were built around a **file tree + text buffer** loop. AI was bo
 
 ---
 
-## Security &amp; Engineering Reliability
+## Security, Threat Model &amp; Engineering Reliability
 
-- **Fail-Closed Policy Gate** — Blocks destructive shell/disk commands deterministically and logs every decision to a tamper-evident **SHA-256 hash-chained audit trail** (`policy-audit.jsonl`).
-- **Optional Docker Sandbox** — Routes agent `run_command` executions through a hardened container (`--cap-drop=ALL`, `--security-opt=no-new-privileges`, memory/PID limits) and fails closed if Docker is offline.
+- **Docker Sandbox (Real Isolation Boundary)** — Automatically enabled when Docker Engine is detected on the host. Routes both `run_command` and `start_server` through hardened containers (`--cap-drop=ALL`, `--security-opt=no-new-privileges`, memory/PID limits, `--network=none` for commands, loopback-only port binding for servers) and fails closed if Docker is offline.
+- **Policy Gate (UX Guard, Not a Security Boundary)** — Regex-based command blocking (`policy.js`) catches common destructive commands and logs every decision to a tamper-evident **SHA-256 hash-chained audit trail** (`policy-audit.jsonl`). Because shell aliases, encoded commands, and interpreters can bypass regex matching, treat the policy gate as an operator UX guard and use the **Docker Sandbox** whenever running untrusted or model-generated commands.
+- **Authenticated Loopback Preview &amp; Bridge Isolation** — `/preview/` requires a session Bearer token, `?token=` query parameter, or `SameSite=Strict` preview cookie (blocking drive-by cross-site reads). The `<webview>` warns before opening external URLs and disables `__ARKHIM_TRACE__` / `__ARKHIM_PICK__` bridges for non-localhost origins.
+- **Skill Approval Gate &amp; XSS-Safe Rendering** — Custom skills installed by models require explicit operator gate approval, workspace skills (`.arkhim/skills/*.md`) are disabled until explicitly enabled, and skill metadata is rendered with `textContent` (zero `innerHTML` interpolation).
 - **Deterministic Multi-Language Verifier** — Validates JS, TS, JSON, HTML inline `<script>`, CSS, Rust, and Python syntax before saving or completing a turn, paired with 1-click **Rewind** snapshots.
-- **Encrypted Key Storage &amp; Secret Redaction** — API keys encrypted on disk via Electron `safeStorage`; rotating runtime logs automatically redact keys and Bearer tokens.
+- **Encrypted Key Storage &amp; Secret Redaction** — API keys are encrypted on disk via Electron `safeStorage` when available (if OS `safeStorage` is unavailable, prefer passing `OPENROUTER_API_KEY` via environment variable rather than persisting on disk). Rotating runtime logs automatically redact OpenRouter keys, `arkhim_` tokens, and Bearer tokens.
 
 ---
 

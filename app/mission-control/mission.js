@@ -867,9 +867,25 @@
     };
   })();`;
 
+  const isTrustedLoopbackUrl = (rawUrl) => {
+    try {
+      const u = new URL(String(rawUrl || ""));
+      return (
+        (u.protocol === "http:" || u.protocol === "https:") &&
+        (u.hostname === "127.0.0.1" || u.hostname === "localhost")
+      );
+    } catch {
+      return false;
+    }
+  };
+
   webview.addEventListener("console-message", (e) => {
     const msg = String(e.message || "");
+    const activeUrl =
+      (typeof webview.getURL === "function" ? webview.getURL() : "") ||
+      state.liveUrl;
     if (msg.startsWith("__ARKHIM_TRACE__")) {
+      if (!isTrustedLoopbackUrl(activeUrl)) return;
       try {
         const trace = JSON.parse(msg.slice("__ARKHIM_TRACE__".length));
         window.mission?.emitTrace?.(trace);
@@ -877,6 +893,7 @@
       return;
     }
     if (msg.startsWith("__ARKHIM_PICK__")) {
+      if (!isTrustedLoopbackUrl(activeUrl)) return;
       state.picking = false;
       btnPick.classList.remove("allow");
       try {
@@ -1390,12 +1407,22 @@
       return;
     }
     const normalized = /^https?:\/\//i.test(raw) ? raw : `http://${raw}`;
+    if (!isTrustedLoopbackUrl(normalized)) {
+      const ok = window.confirm(
+        `Open external URL in Live Viewport?\n\n${normalized}\n\nNote: Trace & Pick bridges are disabled for non-localhost origins.`,
+      );
+      if (!ok) return;
+    }
     urlInput.value = normalized;
     state.liveUrl = normalized;
     sbCanvas.style.display = "none";
     webview.classList.add("visible");
     webview.src = normalized;
-    flashSync(`CONNECTED · ${normalized}`);
+    flashSync(
+      isTrustedLoopbackUrl(normalized)
+        ? `CONNECTED · ${normalized}`
+        : `EXTERNAL · ${normalized}`,
+    );
   }
   urlInput.addEventListener("keydown", (e) => {
     if (e.key === "Enter") loadPreviewUrl();
@@ -2176,7 +2203,24 @@
         card.style.alignItems = "center";
         card.style.justifyContent = "space-between";
         card.style.gap = "12px";
-        card.innerHTML = `<div style="min-width:0"><div style="font-size:12px;font-weight:600;color:#ffffff">${sk.name}</div><div style="font-size:11px;color:#71717a;margin-top:2px">${sk.description || ""}</div></div>`;
+        const infoWrap = document.createElement("div");
+        infoWrap.style.minWidth = "0";
+        const nameEl = document.createElement("div");
+        nameEl.style.fontSize = "12px";
+        nameEl.style.fontWeight = "600";
+        nameEl.style.color = "#ffffff";
+        nameEl.textContent =
+          sk.source === "workspace"
+            ? `${sk.name} (Workspace — requires approval)`
+            : String(sk.name || "");
+        const descEl = document.createElement("div");
+        descEl.style.fontSize = "11px";
+        descEl.style.color = "#71717a";
+        descEl.style.marginTop = "2px";
+        descEl.textContent = String(sk.description || "");
+        infoWrap.appendChild(nameEl);
+        infoWrap.appendChild(descEl);
+        card.appendChild(infoWrap);
         const cb = document.createElement("input");
         cb.type = "checkbox";
         cb.className = "arkhim-checkbox";

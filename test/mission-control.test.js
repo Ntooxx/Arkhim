@@ -92,8 +92,12 @@ test("MissionCollector enforces Bearer token auth, blocks CORS & dotfiles, and w
     const unauthDiff = await fetch(`${info.url}/diff?file=index.html`);
     assert.equal(unauthDiff.status, 401);
 
-    // 3. Sensitive dotfiles (.env) MUST be blocked (403) on /preview/ and /diff
-    const envPreview = await fetch(`${info.url}/preview/.env`);
+    // 3. Unauthenticated /preview/ MUST be blocked (401), and sensitive dotfiles (.env) MUST be blocked (403) even when authenticated
+    const unauthPreview = await fetch(`${info.url}/preview/index.html`);
+    assert.equal(unauthPreview.status, 401);
+    const envPreview = await fetch(
+      `${info.url}/preview/.env?token=${encodeURIComponent(info.token)}`,
+    );
     assert.equal(envPreview.status, 403);
     const envDiff = await fetch(`${info.url}/diff?file=.env`, {
       headers: { Authorization: `Bearer ${info.token}` },

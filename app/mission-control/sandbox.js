@@ -167,10 +167,55 @@ async function runInDockerSandbox({
   });
 }
 
+function buildDockerServerSpec({
+  workspaceRoot,
+  command,
+  readyUrl = "http://127.0.0.1:3000",
+  image = DEFAULT_DOCKER_IMAGE,
+  memoryLimit = "512m",
+  cpuLimit = "1",
+  pidsLimit = 128,
+} = {}) {
+  const cleanImage = validateDockerImage(image);
+  const absRoot = path.resolve(workspaceRoot || process.cwd());
+  let port = 3000;
+  try {
+    const parsed = new URL(String(readyUrl || "http://127.0.0.1:3000"));
+    port = Number(parsed.port) || (parsed.protocol === "https:" ? 443 : 80);
+  } catch {}
+  const args = [
+    "run",
+    "--rm",
+    "--init",
+    "--cap-drop=ALL",
+    "--security-opt=no-new-privileges",
+    `--pids-limit=${Math.max(16, Math.min(512, Number(pidsLimit) || 128))}`,
+    `--memory=${String(memoryLimit || "512m")}`,
+    `--cpus=${String(cpuLimit || "1")}`,
+    "-p",
+    `127.0.0.1:${port}:${port}`,
+    "-v",
+    `${absRoot}:/workspace`,
+    "-w",
+    "/workspace",
+    cleanImage,
+    "sh",
+    "-c",
+    String(command || ""),
+  ];
+  return {
+    bin: "docker",
+    args,
+    image: cleanImage,
+    port,
+  };
+}
+
 module.exports = {
   DEFAULT_DOCKER_IMAGE,
   validateDockerImage,
   buildDockerRunSpec,
+  buildDockerServerSpec,
   detectDocker,
   runInDockerSandbox,
 };
